@@ -154,7 +154,10 @@ export default function SearchLog() {
                   key={med.id}
                   className="grid grid-cols-12 py-2 items-center font-bold"
                 >
-                  <div className="col-span-6 font-bold text-yellow-300 text-sm uppercase">
+                  <div
+                    title={med.name}
+                    className="col-span-6 font-bold text-yellow-300 text-sm uppercase truncate pr-2"
+                  >
                     {med.name}
                   </div>
                   <div className="col-span-3 text-center font-bold text-cyan-400 text-sm">
@@ -294,6 +297,7 @@ export default function SearchLog() {
 
                   <div className="col-span-5 flex items-center gap-2 overflow-hidden pr-2">
                     <span
+                      title={patientName}
                       className={`truncate text-sm font-bold uppercase ${
                         isSelected
                           ? "line-through text-slate-500"
@@ -382,7 +386,10 @@ export default function SearchLog() {
                 }}
                 className="grid grid-cols-10 items-center px-4 py-2 bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800/80 rounded-xl duration-150 cursor-pointer text-center group font-bold"
               >
-                <div className="col-span-2 text-left font-bold text-yellow-300 text-sm uppercase truncate pr-2">
+                <div
+                  title={item.data.patientName}
+                  className="col-span-2 text-left font-bold text-yellow-300 text-sm uppercase truncate pr-2"
+                >
                   <span className="truncate">{item.data.patientName}</span>
                 </div>
                 <div className="col-span-2 font-bold text-emerald-400 text-base">

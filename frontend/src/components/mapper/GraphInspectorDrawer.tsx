@@ -425,7 +425,7 @@ export default function GraphInspectorDrawer({
                   disabled={linking}
                   className="w-full text-left px-4 py-3 text-sm text-slate-200 hover:bg-blue-600/25 hover:text-white flex items-center justify-between transition"
                 >
-                  <span className="font-semibold truncate">{target.name}</span>
+                  <span title={target.name} className="font-semibold truncate">{target.name}</span>
                   <Plus className="w-4 h-4 text-blue-400 shrink-0" />
                 </button>
               ))}
@@ -481,7 +481,7 @@ export default function GraphInspectorDrawer({
                   className="font-semibold text-slate-200 group-hover:text-blue-300 truncate text-left flex-1 mr-3 text-sm leading-snug flex items-center gap-2"
                   title="Click to inspect this connected node"
                 >
-                  <span className="truncate">{item.name}</span>
+                  <span title={item.name} className="truncate">{item.name}</span>
                   {node.type === "disease" && (
                     <KingdomBadge
                       kingdom={(item as Medicine).kingdom}

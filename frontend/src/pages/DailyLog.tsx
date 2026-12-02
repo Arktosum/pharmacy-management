@@ -206,7 +206,10 @@ export default function LogData() {
           setshowModal(true);
         }}
       >
-        <div className="text-yellow-300 text-[0.8em] uppercase truncate max-w-[200px]">
+        <div
+          title={item.data.patientName}
+          className="text-yellow-300 text-[0.8em] uppercase truncate max-w-[200px]"
+        >
           {item.data.patientName}
         </div>
         <div className="text-green-300 text-[1em]">{mtTotal}</div>
@@ -476,7 +479,9 @@ function ModalInfoItem({ item, selectedItem, undoItem }: ModalInfoItemProps) {
         key={item.id}
         className="grid grid-cols-4 duration-200 h-[8%] rounded-md cursor-pointer place-items-center"
       >
-        <div className="text-yellow-300 text-md font-bold">{item.name}</div>
+        <div title={item.name} className="text-yellow-300 text-md font-bold truncate max-w-full px-2">
+          {item.name}
+        </div>
         <div className="text-blue-400 text-[1.2em] font-bold">
           {item.multiplier}
         </div>

@@ -483,7 +483,7 @@ function GroupCard({
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-slate-100 truncate">
+                  <span title={member.name} className="text-sm font-bold text-slate-100 truncate">
                     {member.name}
                   </span>
 

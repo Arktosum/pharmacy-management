@@ -235,7 +235,7 @@ export default function AddEntityModal({
                               : "text-slate-200 hover:bg-blue-600/20 hover:text-white"
                           }`}
                         >
-                          <span className="truncate">{item.name}</span>
+                          <span title={item.name} className="truncate">{item.name}</span>
                           {isExact ? (
                             <span className="text-[11px] px-2 py-0.5 rounded bg-rose-900/60 text-rose-300 border border-rose-700/60 font-semibold">
                               Exact Match

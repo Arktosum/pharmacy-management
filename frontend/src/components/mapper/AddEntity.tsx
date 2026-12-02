@@ -298,7 +298,7 @@ export default function AddEntity() {
                       }`}
                     >
                       <div className="flex items-center gap-2 truncate">
-                        <span className="truncate">{item.name}</span>
+                        <span title={item.name} className="truncate">{item.name}</span>
                         {isMed && (
                           <KingdomBadge
                             kingdom={(item as Medicine).kingdom}

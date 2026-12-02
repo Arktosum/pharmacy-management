@@ -251,12 +251,18 @@ export default function Patients(): JSX.Element {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <UserCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <h1 className="text-lg font-extrabold truncate">
+                  <h1
+                    title={selectedPatient.name}
+                    className="text-lg font-extrabold truncate"
+                  >
                     {selectedPatient.name}
                   </h1>
                 </div>
                 {selectedPatient.description && (
-                  <p className="text-xs text-slate-400 truncate">
+                  <p
+                    title={selectedPatient.description}
+                    className="text-xs text-slate-400 truncate"
+                  >
                     {selectedPatient.description}
                   </p>
                 )}
@@ -408,6 +414,7 @@ export default function Patients(): JSX.Element {
                           {(visit.prescriptions || []).map((rx, idx) => (
                             <span
                               key={`${rx.medicineName}-${idx}`}
+                              title={`${rx.medicineName}${rx.potency ? ` ${rx.potency}` : ""}`}
                               className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 flex items-center gap-1 truncate max-w-full"
                             >
                               <Pill className="w-3 h-3 shrink-0" />

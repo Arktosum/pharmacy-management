@@ -1335,7 +1335,10 @@ export default function GraphExplorer() {
               <span className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400 shrink-0">
                 <Sparkles className="w-4 h-4" />
               </span>
-              <div className="truncate">
+              <div
+                title={`${intersectionSummary.title} (${intersectionSummary.description})`}
+                className="truncate"
+              >
                 <span className="font-bold text-amber-300 mr-2 text-sm">
                   {intersectionSummary.title}
                 </span>
@@ -1392,7 +1395,10 @@ export default function GraphExplorer() {
                   inspectedNode.type === "medicine" ? "bg-blue-400" : "bg-emerald-400"
                 }`}
               ></span>
-              <span className="font-bold text-slate-100 text-xs max-w-[140px] truncate">
+              <span
+                title={inspectedNode.name}
+                className="font-bold text-slate-100 text-xs max-w-[140px] truncate"
+              >
                 {inspectedNode.name}
               </span>
               <button

@@ -330,7 +330,7 @@ export default function MultiMergeTool(): JSX.Element {
                         }`}
                       />
                     )}
-                    <span className="truncate">{item.name}</span>
+                    <span title={item.name} className="truncate">{item.name}</span>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
@@ -427,7 +427,7 @@ export default function MultiMergeTool(): JSX.Element {
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="text-lg font-black text-slate-900 truncate">
+                            <span title={item.name} className="text-lg font-black text-slate-900 truncate">
                               {item.name}
                             </span>
                             {isSurvivor && (
@@ -529,7 +529,7 @@ export default function MultiMergeTool(): JSX.Element {
                                 : "bg-slate-100 text-slate-700 border-slate-200"
                             }`}
                           >
-                            <span className="truncate max-w-[150px]">{nb.name}</span>
+                            <span title={nb.name} className="truncate max-w-[150px]">{nb.name}</span>
                             <strong className="text-purple-700 font-black">
                               ({nb.linkCount} links)
                             </strong>

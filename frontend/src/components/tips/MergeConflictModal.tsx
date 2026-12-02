@@ -266,7 +266,7 @@ export default function MergeConflictModal({
 
                       <div className="min-w-0">
                         <div className="font-bold text-sm truncate flex items-center gap-2">
-                          <span>{member.name}</span>
+                          <span title={member.name} className="truncate">{member.name}</span>
                           {idx === 0 && (
                             <span className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.2 rounded border border-slate-700 font-normal">
                               Recommended

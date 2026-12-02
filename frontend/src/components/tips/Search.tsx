@@ -840,7 +840,7 @@ export default function SearchLinker({
                       ) : (
                         <Stethoscope className="w-5 h-5 text-emerald-500 shrink-0" />
                       )}
-                      <span className="break-words font-bold text-lg">{m.name}</span>
+                      <span title={m.name} className="break-words font-bold text-lg">{m.name}</span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {isSelected && (
@@ -1519,14 +1519,14 @@ export default function SearchLinker({
                     >
                       Column {expandedColData.colNum} • {expandedColData.stepCode}
                     </span>
-                    <h3 className="text-xl font-black text-slate-900 tracking-tight truncate">
+                    <h3 title={expandedColData.title} className="text-xl font-black text-slate-900 tracking-tight truncate">
                       {expandedColData.title}
                     </h3>
                     <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-800">
                       {expandedColData.filteredItems.length} of {expandedColData.rawItems.length} items
                     </span>
                   </div>
-                  <p className="text-xs font-semibold text-slate-500 mt-0.5 truncate">
+                  <p title={expandedColData.subtitle} className="text-xs font-semibold text-slate-500 mt-0.5 truncate">
                     {expandedColData.subtitle}
                   </p>
                 </div>

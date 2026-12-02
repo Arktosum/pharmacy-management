@@ -428,7 +428,7 @@ export default function RemedyFilterFinder({
                           isSelected ? "text-slate-400" : "text-emerald-600"
                         }`}
                       />
-                      <span className="truncate">{d.name}</span>
+                      <span title={d.name} className="truncate">{d.name}</span>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
@@ -530,7 +530,7 @@ export default function RemedyFilterFinder({
                               : "text-emerald-600"
                           }`}
                         />
-                        <span className="truncate">{d.name}</span>
+                        <span title={d.name} className="truncate">{d.name}</span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {filterMode === "entry" && (
@@ -641,13 +641,19 @@ export default function RemedyFilterFinder({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 truncate flex-wrap">
                         <Pill className="w-4 h-4 text-blue-600 shrink-0" />
-                        <span className="font-bold text-base text-blue-950 group-hover:text-blue-900 truncate">
+                        <span
+                          title={result.medicine.name}
+                          className="font-bold text-base text-blue-950 group-hover:text-blue-900 truncate"
+                        >
                           {result.medicine.name}
                         </span>
                         <KingdomBadge kingdom={result.medicine.kingdom} size="xs" />
                       </div>
                       {filterMode !== "and" && (
-                        <div className="mt-1 pl-6 text-xs font-semibold text-slate-600 truncate">
+                        <div
+                          title={`Solves: ${result.matchedDiseaseNames.join(", ")}`}
+                          className="mt-1 pl-6 text-xs font-semibold text-slate-600 truncate"
+                        >
                           Solves:{" "}
                           <span className="text-slate-800">
                             {result.matchedDiseaseNames.join(", ")}
@@ -880,7 +886,10 @@ export default function RemedyFilterFinder({
                             kingdom={result.medicine.kingdom}
                             className="w-4 h-4 shrink-0"
                           />
-                          <span className="font-bold text-sm text-slate-900 group-hover:text-purple-950 truncate">
+                          <span
+                            title={result.medicine.name}
+                            className="font-bold text-sm text-slate-900 group-hover:text-purple-950 truncate"
+                          >
                             {result.medicine.name}
                           </span>
                           <KingdomBadge
@@ -889,7 +898,10 @@ export default function RemedyFilterFinder({
                           />
                         </div>
                         {filterMode !== "and" && (
-                          <div className="mt-0.5 pl-5 text-[11px] font-semibold text-slate-600 truncate">
+                          <div
+                            title={`Solves: ${result.matchedDiseaseNames.join(", ")}`}
+                            className="mt-0.5 pl-5 text-[11px] font-semibold text-slate-600 truncate"
+                          >
                             Solves:{" "}
                             <span className="text-slate-800">
                               {result.matchedDiseaseNames.join(", ")}
