@@ -14,11 +14,15 @@ import {
   Leaf,
   Gem,
   PawPrint,
+  Sparkles,
 } from "lucide-react";
 import Card from "../mapper/Card";
 import { matchesSearch, getSearchMatcher } from "../Utils";
 import { Disease, Kingdom, Link, Medicine } from "../../types";
-import KingdomBadge, { normalizeKingdom } from "./KingdomBadge";
+import KingdomBadge, {
+  KingdomIcon,
+  normalizeKingdom,
+} from "./KingdomBadge";
 
 export type RemedyFilterMode = "and" | "or" | "entry";
 
@@ -366,9 +370,9 @@ export default function RemedyFilterFinder({
           </div>
         </div>
 
-        {/* 3-Column Responsive Grid */}
+        {/* 4-Column Responsive Grid */}
         <div className="horizontal-scroll-container pb-3 pt-1 w-full min-w-0 max-w-full flex-1 flex flex-col">
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[repeat(3,minmax(420px,1fr))] gap-6 flex-1 min-w-0 xl:min-w-[1320px]">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[repeat(4,minmax(420px,1fr))] gap-6 flex-1 min-w-0 xl:min-w-[1750px]">
           {/* Column 1: Disease Search & Selection */}
           <div className="flex flex-col min-h-[340px]">
             <div className="flex items-center justify-between mb-2">
@@ -569,9 +573,9 @@ export default function RemedyFilterFinder({
             )}
           </div>
 
-          {/* Column 3: Filtered Remedy Results + By Kingdom Filter */}
+          {/* Column 3: Filtered Remedy Results (All) */}
           <div className="flex flex-col min-h-[340px]">
-            <div className="flex items-center justify-between mb-2 gap-2">
+            <div className="flex items-center justify-between mb-2">
               <h4 className="text-base font-bold text-slate-800 flex items-center gap-1.5">
                 <Pill className="w-4 h-4 text-blue-600" />
                 <span>
@@ -580,35 +584,133 @@ export default function RemedyFilterFinder({
                     : filterMode === "or"
                     ? "Matching Remedies (OR)"
                     : "Matching Remedies (Entry)"}{" "}
-                  (
+                  ({filteredResults.length})
+                </span>
+              </h4>
+              {filteredResults.length > 0 && (
+                <span className="text-xs text-blue-700 font-bold">
+                  Click to inspect ↑
+                </span>
+              )}
+            </div>
+
+            {selectedDiseases.length === 0 ? (
+              <div className="mt-3 flex-1 flex flex-col items-center justify-center border-2 border-dashed border-blue-200/60 rounded-xl p-6 text-center bg-blue-50/20 min-h-[260px]">
+                <Pill className="w-10 h-10 text-blue-300 mb-2" />
+                <p className="text-base font-semibold text-blue-950">
+                  Awaiting Disease Selection
+                </p>
+                <p className="text-xs text-slate-500 mt-1 max-w-xs">
+                  Add diseases on the left and switch between AND, OR, or Entry
+                  Point modes.
+                </p>
+              </div>
+            ) : filterMode === "entry" && activeEntryCount === 0 ? (
+              <div className="mt-3 flex-1 flex flex-col items-center justify-center border-2 border-dashed border-amber-300 rounded-xl p-6 text-center bg-amber-50/30 min-h-[260px]">
+                <Target className="w-9 h-9 text-amber-500 mb-2" />
+                <p className="text-base font-bold text-amber-900">
+                  Select Entry Point Symptom(s)
+                </p>
+                <p className="text-xs text-slate-600 mt-1 max-w-xs">
+                  Click the <strong>Optional</strong> button next to one or more
+                  selected diseases to mark them as required Entry symptoms.
+                </p>
+              </div>
+            ) : filteredResults.length === 0 ? (
+              <div className="mt-3 flex-1 flex flex-col items-center justify-center border border-amber-200 rounded-xl p-6 text-center bg-amber-50/40 min-h-[260px]">
+                <AlertTriangle className="w-8 h-8 text-amber-500 mb-2" />
+                <p className="text-base font-bold text-amber-900">
+                  No Matching Remedies Found
+                </p>
+                <p className="text-xs text-slate-600 mt-1 max-w-xs">
+                  {filterMode === "and"
+                    ? `No single remedy currently links to all ${selectedDiseases.length} selected conditions simultaneously.`
+                    : filterMode === "or"
+                    ? "None of the selected diseases have linked remedies yet."
+                    : `No remedy currently satisfies all ${activeEntryCount} marked Entry symptom(s).`}
+                </p>
+              </div>
+            ) : (
+              <ul className="mt-3 max-h-80 overflow-y-auto border border-blue-200 rounded-xl bg-white divide-y divide-blue-100 shadow-sm flex-1">
+                {filteredResults.map((result) => (
+                  <li
+                    key={result.medicine.id}
+                    onClick={() => onSelectMedicine?.(result.medicine.id)}
+                    className="px-4 py-3 bg-blue-50/70 hover:bg-blue-100/90 border-l-4 border-blue-600 flex items-start justify-between cursor-pointer transition shadow-xs group gap-2"
+                    title={`Matches: ${result.matchedDiseaseNames.join(", ")}`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start gap-2 flex-wrap">
+                        <Pill className="w-4 h-4 text-blue-600 shrink-0 mt-1" />
+                        <span
+                          title={result.medicine.name}
+                          className="font-bold text-base text-blue-950 group-hover:text-blue-900 break-words whitespace-normal leading-snug"
+                        >
+                          {result.medicine.name}
+                        </span>
+                        <KingdomBadge kingdom={result.medicine.kingdom} size="xs" />
+                      </div>
+                      <div
+                        title={`Solves: ${result.matchedDiseaseNames.join(", ")}`}
+                        className="mt-1 pl-6 text-xs font-semibold text-slate-600 break-words whitespace-normal leading-snug"
+                      >
+                        Solves:{" "}
+                        <span className="text-slate-800">
+                          {result.matchedDiseaseNames.join(", ")}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
+                      {filterMode === "or" && (
+                        <span className="text-xs font-black px-2 py-0.5 rounded-full bg-blue-600 text-white shadow-xs">
+                          {result.matchedCount} / {result.totalSelected}
+                        </span>
+                      )}
+                      {filterMode === "entry" && (
+                        <span className="text-xs font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 shadow-xs">
+                          {result.matchedCount} / {result.totalSelected}
+                        </span>
+                      )}
+                      <span className="text-[11px] font-black uppercase bg-white text-blue-800 border border-blue-300 group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600 px-2 py-1 rounded-lg transition shrink-0 flex items-center gap-1 shadow-xs">
+                        <span>Inspect</span>
+                        <ArrowUpRight className="w-3 h-3" />
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Column 4: Kingdom Filter & Refined Remedies */}
+          <div className="flex flex-col min-h-[340px]">
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="text-base font-bold text-slate-800 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-purple-600" />
+                <span>
+                  By Kingdom (
                   {selectedKingdom === "all"
                     ? kingdomCounts.all
                     : `${kingdomFilteredResults.length} ${selectedKingdom}`}
                   )
                 </span>
               </h4>
-              <div className="flex items-center gap-2 shrink-0">
-                {selectedKingdom !== "all" && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedKingdom("all");
-                      setKingdomSearchQuery("");
-                    }}
-                    className="text-xs font-bold text-purple-600 hover:text-purple-800 hover:underline"
-                  >
-                    Show All
-                  </button>
-                )}
-                {kingdomFilteredResults.length > 0 && (
-                  <span className="text-xs text-blue-700 font-bold">
-                    Click to inspect ↑
-                  </span>
-                )}
-              </div>
+              {selectedKingdom !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedKingdom("all");
+                    setKingdomSearchQuery("");
+                  }}
+                  className="text-xs font-bold text-purple-600 hover:text-purple-800 hover:underline"
+                >
+                  Show All
+                </button>
+              )}
             </div>
 
-            {/* By Kingdom Filter */}
+            {/* Kingdom Filter Options */}
             <div
               className="grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 mb-2 shadow-inner"
               role="group"
@@ -697,7 +799,7 @@ export default function RemedyFilterFinder({
                   placeholder={`Search ${
                     selectedKingdom === "all" ? "remedies" : `${selectedKingdom} remedies`
                   }...`}
-                  className="w-full px-3 py-1.5 pr-8 border border-slate-300 rounded-lg text-xs font-bold placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400 shadow-xs"
+                  className="w-full px-3 py-1.5 pr-8 border border-slate-300 rounded-lg text-xs font-bold placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-400 shadow-xs"
                 />
                 {kingdomSearchQuery && (
                   <button
@@ -713,39 +815,24 @@ export default function RemedyFilterFinder({
             )}
 
             {selectedDiseases.length === 0 ? (
-              <div className="mt-1 flex-1 flex flex-col items-center justify-center border-2 border-dashed border-blue-200/60 rounded-xl p-6 text-center bg-blue-50/20 min-h-[260px]">
-                <Pill className="w-10 h-10 text-blue-300 mb-2" />
-                <p className="text-base font-semibold text-blue-950">
-                  Awaiting Disease Selection
+              <div className="mt-1 flex-1 flex flex-col items-center justify-center border-2 border-dashed border-purple-200/60 rounded-xl p-6 text-center bg-purple-50/20 min-h-[260px]">
+                <Sparkles className="w-10 h-10 text-purple-300 mb-2" />
+                <p className="text-base font-semibold text-purple-950">
+                  Kingdom Breakdown
                 </p>
                 <p className="text-xs text-slate-500 mt-1 max-w-xs">
-                  Add diseases on the left and switch between AND, OR, or Entry
-                  Point modes.
-                </p>
-              </div>
-            ) : filterMode === "entry" && activeEntryCount === 0 ? (
-              <div className="mt-1 flex-1 flex flex-col items-center justify-center border-2 border-dashed border-amber-300 rounded-xl p-6 text-center bg-amber-50/30 min-h-[260px]">
-                <Target className="w-9 h-9 text-amber-500 mb-2" />
-                <p className="text-base font-bold text-amber-900">
-                  Select Entry Point Symptom(s)
-                </p>
-                <p className="text-xs text-slate-600 mt-1 max-w-xs">
-                  Click the <strong>Optional</strong> button next to one or more
-                  selected diseases to mark them as required Entry symptoms.
+                  Select diseases to view matching remedies categorized into
+                  Plant, Mineral, and Animal kingdoms.
                 </p>
               </div>
             ) : filteredResults.length === 0 ? (
-              <div className="mt-1 flex-1 flex flex-col items-center justify-center border border-amber-200 rounded-xl p-6 text-center bg-amber-50/40 min-h-[260px]">
-                <AlertTriangle className="w-8 h-8 text-amber-500 mb-2" />
-                <p className="text-base font-bold text-amber-900">
-                  No Matching Remedies Found
+              <div className="mt-1 flex-1 flex flex-col items-center justify-center border border-slate-200 rounded-xl p-6 text-center bg-slate-50 min-h-[260px]">
+                <AlertTriangle className="w-8 h-8 text-slate-400 mb-2" />
+                <p className="text-sm font-bold text-slate-700">
+                  No Remedies to Classify
                 </p>
-                <p className="text-xs text-slate-600 mt-1 max-w-xs">
-                  {filterMode === "and"
-                    ? `No single remedy currently links to all ${selectedDiseases.length} selected conditions simultaneously.`
-                    : filterMode === "or"
-                    ? "None of the selected diseases have linked remedies yet."
-                    : `No remedy currently satisfies all ${activeEntryCount} marked Entry symptom(s).`}
+                <p className="text-xs text-slate-500 mt-1 max-w-xs">
+                  Adjust disease selections in Column 2 to find remedies.
                 </p>
               </div>
             ) : kingdomFilteredResults.length === 0 ? (
@@ -770,56 +857,75 @@ export default function RemedyFilterFinder({
                 </button>
               </div>
             ) : (
-              <ul className="mt-1 max-h-80 overflow-y-auto border border-blue-200 rounded-xl bg-white divide-y divide-blue-100 shadow-sm flex-1">
-                {kingdomFilteredResults.map((result) => (
-                  <li
-                    key={result.medicine.id}
-                    onClick={() => onSelectMedicine?.(result.medicine.id)}
-                    className="px-4 py-3 bg-blue-50/70 hover:bg-blue-100/90 border-l-4 border-blue-600 flex items-start justify-between cursor-pointer transition shadow-xs group gap-2"
-                    title={`Matches: ${result.matchedDiseaseNames.join(", ")}`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start gap-2 flex-wrap">
-                        <Pill className="w-4 h-4 text-blue-600 shrink-0 mt-1" />
-                        <span
-                          title={result.medicine.name}
-                          className="font-bold text-base text-blue-950 group-hover:text-blue-900 break-words whitespace-normal leading-snug"
-                        >
-                          {result.medicine.name}
-                        </span>
-                        <KingdomBadge kingdom={result.medicine.kingdom} size="xs" />
-                      </div>
-                      {filterMode !== "and" && (
+              <ul className="mt-1 max-h-80 overflow-y-auto border border-purple-200 rounded-xl bg-white divide-y divide-purple-100 shadow-sm flex-1">
+                {kingdomFilteredResults.map((result) => {
+                  const kMeta = normalizeKingdom(result.medicine.kingdom);
+                  const isPlant = kMeta === "Plant";
+                  const isMineral = kMeta === "Mineral";
+                  const isAnimal = kMeta === "Animal";
+
+                  const borderAccent = isPlant
+                    ? "border-emerald-500 bg-emerald-50/40 hover:bg-emerald-100/70"
+                    : isMineral
+                    ? "border-amber-500 bg-amber-50/40 hover:bg-amber-100/70"
+                    : isAnimal
+                    ? "border-rose-500 bg-rose-50/40 hover:bg-rose-100/70"
+                    : "border-purple-500 bg-purple-50/40 hover:bg-purple-100/70";
+
+                  return (
+                    <li
+                      key={`k-${result.medicine.id}`}
+                      onClick={() => onSelectMedicine?.(result.medicine.id)}
+                      className={`px-3.5 py-3 border-l-4 flex items-start justify-between cursor-pointer transition shadow-xs group gap-2 ${borderAccent}`}
+                      title={`${result.medicine.name} (${result.medicine.kingdom || "Unknown"}) • Matches: ${result.matchedDiseaseNames.join(", ")}`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start gap-1.5 flex-wrap">
+                          <KingdomIcon
+                            kingdom={result.medicine.kingdom}
+                            className="w-4 h-4 shrink-0 mt-0.5"
+                          />
+                          <span
+                            title={result.medicine.name}
+                            className="font-bold text-sm text-slate-900 group-hover:text-purple-950 break-words whitespace-normal leading-snug"
+                          >
+                            {result.medicine.name}
+                          </span>
+                          <KingdomBadge
+                            kingdom={result.medicine.kingdom}
+                            size="xs"
+                          />
+                        </div>
                         <div
                           title={`Solves: ${result.matchedDiseaseNames.join(", ")}`}
-                          className="mt-1 pl-6 text-xs font-semibold text-slate-600 break-words whitespace-normal leading-snug"
+                          className="mt-0.5 pl-5 text-[11px] font-semibold text-slate-600 break-words whitespace-normal leading-snug"
                         >
                           Solves:{" "}
                           <span className="text-slate-800">
                             {result.matchedDiseaseNames.join(", ")}
                           </span>
                         </div>
-                      )}
-                    </div>
+                      </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
-                      {filterMode === "or" && (
-                        <span className="text-xs font-black px-2 py-0.5 rounded-full bg-blue-600 text-white shadow-xs">
-                          {result.matchedCount} / {result.totalSelected}
+                      <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
+                        {filterMode === "or" && (
+                          <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-slate-800 text-white shadow-xs">
+                            {result.matchedCount}/{result.totalSelected}
+                          </span>
+                        )}
+                        {filterMode === "entry" && (
+                          <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 shadow-xs">
+                            {result.matchedCount}/{result.totalSelected}
+                          </span>
+                        )}
+                        <span className="text-[10px] font-black uppercase bg-white text-purple-900 border border-purple-300 group-hover:bg-purple-700 group-hover:text-white group-hover:border-purple-700 px-2 py-1 rounded-lg transition shrink-0 flex items-center gap-1 shadow-xs">
+                          <span>Inspect</span>
+                          <ArrowUpRight className="w-3 h-3" />
                         </span>
-                      )}
-                      {filterMode === "entry" && (
-                        <span className="text-xs font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 shadow-xs">
-                          {result.matchedCount} / {result.totalSelected}
-                        </span>
-                      )}
-                      <span className="text-[11px] font-black uppercase bg-white text-blue-800 border border-blue-300 group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600 px-2 py-1 rounded-lg transition shrink-0 flex items-center gap-1 shadow-xs">
-                        <span>Inspect</span>
-                        <ArrowUpRight className="w-3 h-3" />
-                      </span>
-                    </div>
-                  </li>
-                ))}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
