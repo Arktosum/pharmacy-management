@@ -365,7 +365,7 @@ function StockRowItem({
       <div className="text-white text-md font-bold">{item.hundredml}</div>
       <div className="text-yellow-300 text-md font-bold">
         {moment(new Date(parseInt(item.updatedAt))).format(
-          "YYYY-MM-DD || HH:mm:ss"
+          "DD/MM/YYYY HH:mm:ss"
         )}
       </div>
     </div>

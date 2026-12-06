@@ -1,4 +1,10 @@
-import { Disease, KnowledgeSource, VisitSymptomRef } from "../types";
+import {
+  Disease,
+  KnowledgeSource,
+  Medicine,
+  VisitPrescription,
+  VisitSymptomRef,
+} from "../types";
 
 export function getLocalDateISO(): string {
   const now = new Date();
@@ -8,8 +14,15 @@ export function getLocalDateISO(): string {
   return `${y}-${m}-${d}`;
 }
 
-export function normalizeSymptomName(name: string): string {
-  return name.trim().toLowerCase();
+export function formatDisplayDate(isoDate: string): string {
+  if (!isoDate) return "";
+  const parts = isoDate.split("-");
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+export function normalizeSymptomName(name?: string): string {
+  return (name || "").trim().toLowerCase();
 }
 
 /**
@@ -29,4 +42,34 @@ export function resolveSymptomInDatabase(
   return (
     diseases.find((d) => normalizeSymptomName(d.name) === targetName) ?? null
   );
+}
+
+/**
+ * Resolves the Kingdom of a VisitPrescription by checking the source database first
+ * (by ID or name), then falling back to the other knowledge base by name.
+ */
+export function resolvePrescriptionKingdom(
+  rx: VisitPrescription,
+  mapperMeds: Medicine[] = [],
+  tipsMeds: Medicine[] = []
+): string | undefined {
+  if (!rx?.medicineName) return undefined;
+  const targetName = normalizeSymptomName(rx.medicineName);
+  const primaryList = rx.source === "tips" ? tipsMeds : mapperMeds;
+  const secondaryList = rx.source === "tips" ? mapperMeds : tipsMeds;
+
+  if (rx.medicineId) {
+    const byId = primaryList.find((m) => m.id === rx.medicineId);
+    if (byId?.kingdom) return byId.kingdom;
+  }
+
+  const byPrimaryName = primaryList.find(
+    (m) => normalizeSymptomName(m.name) === targetName
+  );
+  if (byPrimaryName?.kingdom) return byPrimaryName.kingdom;
+
+  const bySecondaryName = secondaryList.find(
+    (m) => normalizeSymptomName(m.name) === targetName
+  );
+  return bySecondaryName?.kingdom;
 }

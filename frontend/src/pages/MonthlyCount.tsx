@@ -33,7 +33,7 @@ export default function Monthly() {
     rowElements.push(
       <div key={date} className="grid grid-cols-2 w-full">
         <div className="text-green-300 w-full p-5">
-          {moment(date).format("DD-MM-YYYY")}
+          {moment(date).format("DD/MM/YYYY")}
         </div>
         <div className="text-yellow-300 text-[1.2em] w-full bg-[#212121] rounded-md p-5">
           {dailyTally[date]}

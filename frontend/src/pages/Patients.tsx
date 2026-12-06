@@ -35,7 +35,12 @@ import {
   VisitPrescription,
   VisitSymptomRef,
 } from "../types";
-import { getLocalDateISO } from "../utils/patientHelpers";
+import {
+  formatDisplayDate,
+  getLocalDateISO,
+  resolvePrescriptionKingdom,
+} from "../utils/patientHelpers";
+import KingdomBadge from "../components/shared/KingdomBadge";
 import PatientDirectory from "../components/patient/PatientDirectory";
 import PatientVisitEditor from "../components/patient/PatientVisitEditor";
 import PatientFilterView from "../components/patient/PatientFilterView";
@@ -164,7 +169,7 @@ export default function Patients(): JSX.Element {
         activeSymptoms,
         notes,
       }).unwrap();
-      toast.success(`Saved visit for ${date}`);
+      toast.success(`Saved visit for ${formatDisplayDate(date)}`);
     } catch {
       toast.error("Failed to save visit");
     }
@@ -205,13 +210,13 @@ export default function Patients(): JSX.Element {
 
   const handleDeleteVisit = async (date: string) => {
     if (!selectedPatient) return;
-    if (!window.confirm(`Delete visit on ${date}?`)) return;
+    if (!window.confirm(`Delete visit on ${formatDisplayDate(date)}?`)) return;
     try {
       const updated = await deleteVisit({
         patientId: selectedPatient.id,
         date,
       }).unwrap();
-      toast.success(`Deleted visit on ${date}`);
+      toast.success(`Deleted visit on ${formatDisplayDate(date)}`);
       const remaining = [...updated.visits].sort((a, b) =>
         b.date.localeCompare(a.date)
       );
@@ -343,7 +348,7 @@ export default function Patients(): JSX.Element {
                     <li className="p-3 rounded-xl border-2 border-amber-400 bg-amber-50/70">
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-black text-amber-900">
-                          {selectedVisitDate}
+                          {formatDisplayDate(selectedVisitDate)}
                         </span>
                         <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-200 text-amber-900">
                           Draft
@@ -383,7 +388,7 @@ export default function Patients(): JSX.Element {
                               #{visitNum}
                             </span>
                             <span className="text-sm font-extrabold text-slate-900">
-                              {visit.date}
+                              {formatDisplayDate(visit.date)}
                             </span>
                           </div>
                           <span className="text-xs font-bold text-slate-600">
@@ -411,19 +416,31 @@ export default function Patients(): JSX.Element {
                                 No symptom diff
                               </span>
                             )}
-                          {(visit.prescriptions || []).map((rx, idx) => (
-                            <span
-                              key={`${rx.medicineName}-${idx}`}
-                              title={`${rx.medicineName}${rx.potency ? ` ${rx.potency}` : ""}`}
-                              className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 flex items-center gap-1 truncate max-w-full"
-                            >
-                              <Pill className="w-3 h-3 shrink-0" />
-                              <span className="truncate">
-                                {rx.medicineName}
-                                {rx.potency ? ` ${rx.potency}` : ""}
+                          {(visit.prescriptions || []).map((rx, idx) => {
+                            const kingdom = resolvePrescriptionKingdom(
+                              rx,
+                              mapperMeds,
+                              tipsMeds
+                            );
+                            return (
+                              <span
+                                key={`${rx.medicineName}-${idx}`}
+                                title={`${rx.medicineName}${rx.potency ? ` ${rx.potency}` : ""}${kingdom ? ` (${kingdom})` : ""}`}
+                                className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 flex items-center gap-1 truncate max-w-full"
+                              >
+                                <Pill className="w-3 h-3 shrink-0" />
+                                <span className="truncate">
+                                  {rx.medicineName}
+                                  {rx.potency ? ` ${rx.potency}` : ""}
+                                </span>
+                                <KingdomBadge
+                                  kingdom={kingdom}
+                                  size="xs"
+                                  showLabel={false}
+                                />
                               </span>
-                            </span>
-                          ))}
+                            );
+                          })}
                         </div>
                       </li>
                     );
@@ -452,6 +469,8 @@ export default function Patients(): JSX.Element {
                   onUpdatePrescriptions={handleUpdatePrescriptions}
                   onDeleteVisit={handleDeleteVisit}
                   isSaving={isSavingVisit}
+                  mapperMeds={mapperMeds}
+                  tipsMeds={tipsMeds}
                 />
               ) : (
                 <PatientFilterView

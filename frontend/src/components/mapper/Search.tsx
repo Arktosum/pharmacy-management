@@ -754,9 +754,9 @@ export default function SearchLinker({
 
         {/* 5-Column Horizontal Scrollable Layout: M1 -> D1 -> M2 -> D2 -> M3 (or D1 -> M1 -> D2 -> M2 -> D3) */}
         <div className="horizontal-scroll-container pb-4 pt-1 w-full min-w-0 max-w-full">
-          <div className="flex gap-5 min-w-[1850px] w-max">
+          <div className="flex gap-5 min-w-[2480px] w-max">
             {/* Column 1: Selector & Matches (M1 or D1) */}
-            <div className="w-[360px] min-w-[360px] shrink-0 flex flex-col">
+            <div className="w-[480px] min-w-[480px] shrink-0 flex flex-col">
             {/* Primary Selector Toggle [ Diseases | Medicines ] */}
             <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-300 mb-3.5 shadow-inner">
               <button
@@ -826,7 +826,7 @@ export default function SearchLinker({
                   <li
                     key={m.id}
                     onClick={() => handleSelectRoot(m.id)}
-                    className={`px-4 py-3.5 cursor-pointer text-lg transition flex items-center justify-between ${
+                    className={`px-4 py-3.5 cursor-pointer text-lg transition flex items-start justify-between gap-2 ${
                       isSelected
                         ? isMedMode
                           ? "bg-blue-100 font-black text-blue-950 border-l-4 border-blue-600"
@@ -834,15 +834,15 @@ export default function SearchLinker({
                         : "hover:bg-slate-50 text-slate-900 font-bold"
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 truncate mr-2">
+                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
                       {isMedMode ? (
-                        <Pill className="w-5 h-5 text-blue-500 shrink-0" />
+                        <Pill className="w-5 h-5 text-blue-500 shrink-0 mt-1" />
                       ) : (
-                        <Stethoscope className="w-5 h-5 text-emerald-500 shrink-0" />
+                        <Stethoscope className="w-5 h-5 text-emerald-500 shrink-0 mt-1" />
                       )}
-                      <span title={m.name} className="break-words font-bold text-lg">{m.name}</span>
+                      <span title={m.name} className="break-words whitespace-normal leading-snug font-bold text-lg">{m.name}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
                       {isSelected && (
                         <span
                           className={`text-xs text-white font-black px-2.5 py-1 rounded-md shrink-0 ${
@@ -888,7 +888,7 @@ export default function SearchLinker({
           </div>
 
           {/* Column 2: 1st Hop (D1 if Medicine, M1 if Disease) */}
-          <div className="w-[360px] min-w-[360px] shrink-0 flex flex-col">
+          <div className="w-[480px] min-w-[480px] shrink-0 flex flex-col">
             {/* Desktop alignment spacer */}
             <div className="hidden lg:block h-[54px]" />
 
@@ -943,7 +943,7 @@ export default function SearchLinker({
                       <li
                         key={item.id}
                         onClick={() => setFirstHopSelectedId(item.id)}
-                        className={`px-4 py-3.5 cursor-pointer flex items-center justify-between transition text-base group ${
+                        className={`px-4 py-3.5 cursor-pointer flex items-start justify-between gap-2 transition text-base group ${
                           isSelectedD1
                             ? isMedMode
                               ? "bg-emerald-100/90 border-l-4 border-emerald-600 text-emerald-950 font-black shadow-xs"
@@ -954,24 +954,24 @@ export default function SearchLinker({
                         }`}
                         title={`Click to select "${item.name}" and view ${isMedMode ? "M2" : "D2"}`}
                       >
-                        <div className="flex items-center gap-2 mr-2">
+                        <div className="flex items-start gap-2 min-w-0 flex-1">
                           {isMedMode ? (
                             <Stethoscope
-                              className={`w-4 h-4 shrink-0 ${
+                              className={`w-4 h-4 shrink-0 mt-1 ${
                                 isSelectedD1 ? "text-emerald-700" : "text-emerald-500"
                               }`}
                             />
                           ) : (
                             <Pill
-                              className={`w-4 h-4 shrink-0 ${
+                              className={`w-4 h-4 shrink-0 mt-1 ${
                                 isSelectedD1 ? "text-blue-700" : "text-blue-500"
                               }`}
                             />
                           )}
-                          <span className="break-words font-bold">{item.name}</span>
+                          <span className="break-words whitespace-normal leading-snug font-bold">{item.name}</span>
                         </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
                           {isSelectedD1 ? (
                             <span
                               className={`text-[11px] font-extrabold px-2 py-0.5 rounded-md flex items-center gap-1 ${
@@ -1038,7 +1038,7 @@ export default function SearchLinker({
           </div>
 
           {/* Column 3: 2nd Hop (M2 if Medicine, D2 if Disease) */}
-          <div className="w-[360px] min-w-[360px] shrink-0 flex flex-col">
+          <div className="w-[480px] min-w-[480px] shrink-0 flex flex-col">
             {/* Desktop alignment spacer */}
             <div className="hidden lg:block h-[54px]" />
 
@@ -1103,7 +1103,7 @@ export default function SearchLinker({
                     <li
                       key={item.id}
                       onClick={() => setSecondHopSelectedId(item.id)}
-                      className={`px-4 py-3.5 cursor-pointer flex items-center justify-between transition text-base group ${
+                      className={`px-4 py-3.5 cursor-pointer flex items-start justify-between gap-2 transition text-base group ${
                         isSelectedM2
                           ? isMedMode
                             ? "bg-blue-100/90 border-l-4 border-blue-600 text-blue-950 font-black shadow-xs"
@@ -1114,29 +1114,29 @@ export default function SearchLinker({
                       }`}
                       title={`Click to view ${isMedMode ? "D2" : "M2"} for "${item.name}"`}
                     >
-                      <div className="flex items-center gap-2 mr-2">
+                      <div className="flex items-start gap-2 min-w-0 flex-1 flex-wrap">
                         {isMedMode ? (
                           <Pill
-                            className={`w-4 h-4 shrink-0 ${
+                            className={`w-4 h-4 shrink-0 mt-1 ${
                               isSelectedM2 ? "text-blue-700" : "text-blue-500"
                             }`}
                           />
                         ) : (
                           <Stethoscope
-                            className={`w-4 h-4 shrink-0 ${
+                            className={`w-4 h-4 shrink-0 mt-1 ${
                               isSelectedM2 ? "text-emerald-700" : "text-emerald-500"
                             }`}
                           />
                         )}
-                        <span className="break-words font-bold">{item.name}</span>
+                        <span className="break-words whitespace-normal leading-snug font-bold flex-1 min-w-0">{item.name}</span>
                         {isRootMatch && (
-                          <span className="text-[10px] bg-slate-200 text-slate-700 px-1.5 py-0.2 rounded font-normal shrink-0">
+                          <span className="text-[10px] bg-slate-200 text-slate-700 px-1.5 py-0.2 rounded font-normal shrink-0 mt-0.5">
                             Root {isMedMode ? "M1" : "D1"}
                           </span>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
                         {isSelectedM2 ? (
                           <span
                             className={`text-[11px] font-extrabold px-2 py-0.5 rounded-md flex items-center gap-1 ${
@@ -1186,7 +1186,7 @@ export default function SearchLinker({
           </div>
 
           {/* Column 4: 3rd Hop (D2 if Medicine, M2 if Disease) - Interactive */}
-          <div className="w-[360px] min-w-[360px] shrink-0 flex flex-col">
+          <div className="w-[480px] min-w-[480px] shrink-0 flex flex-col">
             {/* Desktop alignment spacer */}
             <div className="hidden lg:block h-[54px]" />
 
@@ -1251,7 +1251,7 @@ export default function SearchLinker({
                     <li
                       key={item.id}
                       onClick={() => setThirdHopSelectedId(item.id)}
-                      className={`px-4 py-3.5 cursor-pointer flex items-center justify-between transition text-base group ${
+                      className={`px-4 py-3.5 cursor-pointer flex items-start justify-between gap-2 transition text-base group ${
                         isSelectedD2
                           ? isMedMode
                             ? "bg-emerald-100/90 border-l-4 border-emerald-600 text-emerald-950 font-black shadow-xs"
@@ -1262,29 +1262,29 @@ export default function SearchLinker({
                       }`}
                       title={`Click to view ${isMedMode ? "M3" : "D3"} for "${item.name}"`}
                     >
-                      <div className="flex items-center gap-2 mr-2">
+                      <div className="flex items-start gap-2 min-w-0 flex-1 flex-wrap">
                         {isMedMode ? (
                           <Stethoscope
-                            className={`w-4 h-4 shrink-0 ${
+                            className={`w-4 h-4 shrink-0 mt-1 ${
                               isSelectedD2 ? "text-emerald-700" : "text-emerald-500"
                             }`}
                           />
                         ) : (
                           <Pill
-                            className={`w-4 h-4 shrink-0 ${
+                            className={`w-4 h-4 shrink-0 mt-1 ${
                               isSelectedD2 ? "text-blue-700" : "text-blue-500"
                             }`}
                           />
                         )}
-                        <span className="break-words font-bold">{item.name}</span>
+                        <span className="break-words whitespace-normal leading-snug font-bold flex-1 min-w-0">{item.name}</span>
                         {isD1Match && (
-                          <span className="text-[10px] bg-slate-200 text-slate-700 px-1.5 py-0.2 rounded font-normal shrink-0">
+                          <span className="text-[10px] bg-slate-200 text-slate-700 px-1.5 py-0.2 rounded font-normal shrink-0 mt-0.5">
                             Matches {isMedMode ? "D1" : "M1"}
                           </span>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
                         {isSelectedD2 ? (
                           <span
                             className={`text-[11px] font-extrabold px-2 py-0.5 rounded-md flex items-center gap-1 ${
@@ -1334,7 +1334,7 @@ export default function SearchLinker({
           </div>
 
           {/* Column 5: 4th Hop (M3 if Medicine, D3 if Disease) - Display Only */}
-          <div className="w-[360px] min-w-[360px] shrink-0 flex flex-col">
+          <div className="w-[480px] min-w-[480px] shrink-0 flex flex-col">
             {/* Desktop alignment spacer */}
             <div className="hidden lg:block h-[54px]" />
 
@@ -1398,7 +1398,7 @@ export default function SearchLinker({
                   return (
                     <li
                       key={item.id}
-                      className={`px-4 py-3.5 flex items-center justify-between text-base select-none font-bold ${
+                      className={`px-4 py-3.5 flex items-start justify-between gap-2 text-base select-none font-bold ${
                         isMedMode
                           ? "bg-blue-50/50 hover:bg-blue-50 text-slate-900"
                           : "bg-emerald-50/50 hover:bg-emerald-50 text-slate-900"
@@ -1411,16 +1411,16 @@ export default function SearchLinker({
                           : `Connection for "${thirdHopItem.name}"`
                       }
                     >
-                      <div className="flex items-center gap-2 mr-2">
+                      <div className="flex items-start gap-2 min-w-0 flex-1">
                         {isMedMode ? (
-                          <Pill className="w-4 h-4 text-blue-600 shrink-0" />
+                          <Pill className="w-4 h-4 text-blue-600 shrink-0 mt-1" />
                         ) : (
-                          <Stethoscope className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <Stethoscope className="w-4 h-4 text-emerald-600 shrink-0 mt-1" />
                         )}
-                        <span className="break-words font-bold">{item.name}</span>
+                        <span className="break-words whitespace-normal leading-snug font-bold">{item.name}</span>
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
                         {isRootMatch ? (
                           <span
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
@@ -1658,7 +1658,7 @@ export default function SearchLinker({
                   {itemColumns.map((col, colIdx) => (
                     <div
                       key={colIdx}
-                      className="w-[210px] sm:w-[230px] min-w-[210px] sm:min-w-[230px] shrink-0 flex flex-col gap-2"
+                      className="w-[280px] sm:w-[320px] min-w-[280px] sm:min-w-[320px] shrink-0 flex flex-col gap-2"
                     >
                       <div className="text-[11px] font-black uppercase text-slate-500 px-1 py-0.5 flex items-center justify-between border-b border-slate-200/80 pb-1">
                         <span className="flex items-center gap-1.5 text-slate-600">
@@ -1701,23 +1701,23 @@ export default function SearchLinker({
                                   : "bg-white hover:bg-emerald-50/70 border-slate-200 hover:border-emerald-300 text-slate-900"
                               }`}
                             >
-                              <div className="flex items-center justify-between gap-1.5 min-w-0">
-                                <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                              <div className="flex items-start justify-between gap-1.5 min-w-0">
+                                <div className="flex items-start gap-1.5 min-w-0 flex-1">
                                   {expandedColData.isMedCol ? (
                                     <Pill
-                                      className={`w-3.5 h-3.5 shrink-0 ${
+                                      className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
                                         isSelected ? "text-white" : "text-blue-500"
                                       }`}
                                     />
                                   ) : (
                                     <Stethoscope
-                                      className={`w-3.5 h-3.5 shrink-0 ${
+                                      className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
                                         isSelected ? "text-white" : "text-emerald-500"
                                       }`}
                                     />
                                   )}
                                   <span
-                                    className={`text-xs sm:text-sm font-bold truncate leading-tight ${
+                                    className={`text-xs sm:text-sm font-bold break-words whitespace-normal leading-snug ${
                                       isSelected ? "text-white" : "text-slate-900"
                                     }`}
                                     title={item.name}
@@ -1811,7 +1811,7 @@ export default function SearchLinker({
                   {/* End Load More Column if unfiltered and exceeds modalLimit */}
                   {!modalSearch.trim() &&
                     expandedColData.filteredItems.length > modalLimit && (
-                      <div className="w-[210px] sm:w-[230px] min-w-[210px] sm:min-w-[230px] shrink-0 self-stretch min-h-[280px] flex flex-col items-center justify-center p-4 bg-white/80 rounded-xl border-2 border-dashed border-slate-300 text-center gap-2.5">
+                      <div className="w-[280px] sm:w-[320px] min-w-[280px] sm:min-w-[320px] shrink-0 self-stretch min-h-[280px] flex flex-col items-center justify-center p-4 bg-white/80 rounded-xl border-2 border-dashed border-slate-300 text-center gap-2.5">
                         <p className="text-xs font-bold text-slate-600">
                           Showing {modalLimit} of {expandedColData.filteredItems.length} items
                         </p>

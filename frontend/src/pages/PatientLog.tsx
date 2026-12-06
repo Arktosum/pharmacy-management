@@ -33,7 +33,7 @@ export default function Log() {
     const id = item.id;
     let infoString = "Something went wrong";
     const [date, time] = moment(parseInt(id))
-      .format("DD-MM-YYYY HH:mm:ss")
+      .format("DD/MM/YYYY HH:mm:ss")
       .split(" ");
     if (item.type.toUpperCase() == "TRANSACTION") {
       const itemCount = item.data.itemCount;

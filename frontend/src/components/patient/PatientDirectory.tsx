@@ -21,7 +21,7 @@ import {
 } from "../../api/patientApi";
 import { Patient } from "../../types";
 import { matchesSearch } from "../Utils";
-import { getLocalDateISO } from "../../utils/patientHelpers";
+import { formatDisplayDate, getLocalDateISO } from "../../utils/patientHelpers";
 
 interface PatientDirectoryProps {
   patients: Patient[];
@@ -149,7 +149,11 @@ export default function PatientDirectory({
       const numMatch = matchesSearch(q, String(p.patientNumber));
       const nameMatch = matchesSearch(rawQ, p.name);
       const descMatch = matchesSearch(rawQ, p.description || "");
-      const visitDateMatch = p.visits.some((v) => matchesSearch(rawQ, v.date));
+      const visitDateMatch = p.visits.some(
+        (v) =>
+          matchesSearch(rawQ, v.date) ||
+          matchesSearch(rawQ, formatDisplayDate(v.date))
+      );
       return numMatch || nameMatch || descMatch || visitDateMatch;
     });
   }, [patients, searchQuery, dateFilter]);
@@ -330,7 +334,7 @@ export default function PatientDirectory({
                             }`}
                           >
                             <Calendar className="w-3 h-3" />
-                            <span>{v.date}</span>
+                            <span>{formatDisplayDate(v.date)}</span>
                           </button>
                         ))}
                         {sortedVisits.length > 6 && (

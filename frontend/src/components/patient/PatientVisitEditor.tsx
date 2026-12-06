@@ -19,11 +19,17 @@ import {
   Disease,
   KnowledgeSource,
   Link,
+  Medicine,
   PatientVisit,
   VisitPrescription,
   VisitSymptomRef,
 } from "../../types";
-import { normalizeSymptomName } from "../../utils/patientHelpers";
+import {
+  formatDisplayDate,
+  normalizeSymptomName,
+  resolvePrescriptionKingdom,
+} from "../../utils/patientHelpers";
+import KingdomBadge from "../shared/KingdomBadge";
 import { matchesSearch } from "../Utils";
 
 interface PatientVisitEditorProps {
@@ -51,6 +57,8 @@ interface PatientVisitEditorProps {
   onUpdatePrescriptions: (prescriptions: VisitPrescription[]) => Promise<void>;
   onDeleteVisit: (date: string) => Promise<void>;
   isSaving: boolean;
+  mapperMeds?: Medicine[];
+  tipsMeds?: Medicine[];
 }
 
 export default function PatientVisitEditor({
@@ -69,6 +77,8 @@ export default function PatientVisitEditor({
   onUpdatePrescriptions,
   onDeleteVisit,
   isSaving,
+  mapperMeds = [],
+  tipsMeds = [],
 }: PatientVisitEditorProps): JSX.Element {
   const [searchQuery, setSearchQuery] = useState("");
   const [draftSymptoms, setDraftSymptoms] = useState<VisitSymptomRef[]>([]);
@@ -205,7 +215,9 @@ export default function PatientVisitEditor({
               <span className="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-black uppercase">
                 Visit #{visitNumber}
               </span>
-              <h3 className="text-xl font-black text-slate-900">{visitDate}</h3>
+              <h3 className="text-xl font-black text-slate-900">
+                {formatDisplayDate(visitDate)}
+              </h3>
               {!visit && (
                 <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold border border-amber-300">
                   New Visit Draft (unsaved)
@@ -270,7 +282,7 @@ export default function PatientVisitEditor({
           <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3">
             <div className="text-xs font-black uppercase text-emerald-800 flex items-center gap-1 mb-1.5">
               <Plus className="w-3.5 h-3.5" />
-              <span>Added on {visitDate} ({newlyAdded.length})</span>
+              <span>Added on {formatDisplayDate(visitDate)} ({newlyAdded.length})</span>
             </div>
             {newlyAdded.length === 0 ? (
               <p className="text-xs text-emerald-700/70 italic">
@@ -293,7 +305,7 @@ export default function PatientVisitEditor({
           <div className="rounded-xl bg-rose-50/70 border border-rose-200 p-3">
             <div className="text-xs font-black uppercase text-rose-800 flex items-center gap-1 mb-1.5">
               <Minus className="w-3.5 h-3.5" />
-              <span>Removed on {visitDate} ({removedFromPrev.length})</span>
+              <span>Removed on {formatDisplayDate(visitDate)} ({removedFromPrev.length})</span>
             </div>
             {removedFromPrev.length === 0 ? (
               <p className="text-xs text-rose-700/70 italic">
@@ -330,30 +342,38 @@ export default function PatientVisitEditor({
               </p>
             ) : (
               <div className="flex flex-wrap gap-1.5">
-                {visit.prescriptions.map((rx, idx) => (
-                  <span
-                    key={`${rx.medicineName}-${idx}`}
-                    className="text-xs font-bold px-2 py-0.5 rounded-md bg-white text-blue-950 border border-blue-300 flex items-center gap-1.5"
-                    title={rx.notes || undefined}
-                  >
-                    <span>
-                      {rx.medicineName}
-                      {rx.potency ? ` (${rx.potency})` : ""}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdatePrescriptions(
-                          visit.prescriptions.filter((_, i) => i !== idx)
-                        )
-                      }
-                      className="text-blue-400 hover:text-rose-600 transition"
-                      title="Remove prescribed remedy"
+                {visit.prescriptions.map((rx, idx) => {
+                  const kingdom = resolvePrescriptionKingdom(
+                    rx,
+                    mapperMeds,
+                    tipsMeds
+                  );
+                  return (
+                    <span
+                      key={`${rx.medicineName}-${idx}`}
+                      className="text-xs font-bold px-2 py-0.5 rounded-md bg-white text-blue-950 border border-blue-300 flex items-center gap-1.5"
+                      title={rx.notes || undefined}
                     >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                ))}
+                      <span>
+                        {rx.medicineName}
+                        {rx.potency ? ` (${rx.potency})` : ""}
+                      </span>
+                      <KingdomBadge kingdom={kingdom} size="xs" />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdatePrescriptions(
+                            visit.prescriptions.filter((_, i) => i !== idx)
+                          )
+                        }
+                        className="text-blue-400 hover:text-rose-600 transition"
+                        title="Remove prescribed remedy"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -439,7 +459,7 @@ export default function PatientVisitEditor({
                         isAdded ? "text-slate-400" : "text-emerald-600"
                       }`}
                     />
-                    <span className="truncate">{d.name}</span>
+                    <span title={d.name} className="truncate">{d.name}</span>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
@@ -477,7 +497,7 @@ export default function PatientVisitEditor({
             <div className="flex items-center justify-between mb-2">
               <h4 className="text-base font-bold text-slate-800 flex items-center gap-1.5">
                 <Stethoscope className="w-4 h-4 text-emerald-600" />
-                <span>Active Symptoms on {visitDate} ({draftSymptoms.length})</span>
+                <span>Active Symptoms on {formatDisplayDate(visitDate)} ({draftSymptoms.length})</span>
               </h4>
               {draftSymptoms.length > 0 && (
                 <button
@@ -517,7 +537,7 @@ export default function PatientVisitEditor({
                             isNew ? "text-emerald-600" : "text-slate-500"
                           }`}
                         />
-                        <span className="truncate">{s.name}</span>
+                        <span title={s.name} className="truncate">{s.name}</span>
                         <span
                           className={`text-[10px] font-black uppercase px-1.5 py-0.5 rounded ${
                             isNew

@@ -371,7 +371,8 @@ export default function RemedyFilterFinder({
         </div>
 
         {/* 4-Column Responsive Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 flex-1">
+        <div className="horizontal-scroll-container pb-3 pt-1 w-full min-w-0 max-w-full flex-1 flex flex-col">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[repeat(4,minmax(420px,1fr))] gap-6 flex-1 min-w-0 xl:min-w-[1750px]">
           {/* Column 1: Disease Search & Selection */}
           <div className="flex flex-col min-h-[340px]">
             <div className="flex items-center justify-between mb-2">
@@ -416,22 +417,22 @@ export default function RemedyFilterFinder({
                   <li
                     key={d.id}
                     onClick={() => !isSelected && handleSelectDisease(d)}
-                    className={`px-4 py-3.5 text-lg font-bold transition flex items-center justify-between group ${
+                    className={`px-4 py-3.5 text-lg font-bold transition flex items-start justify-between gap-2 group ${
                       isSelected
                         ? "bg-slate-100 text-slate-400 cursor-not-allowed opacity-75"
                         : "cursor-pointer hover:bg-emerald-50 text-slate-900 hover:text-emerald-950"
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 truncate mr-2">
+                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
                       <Stethoscope
-                        className={`w-5 h-5 shrink-0 ${
+                        className={`w-5 h-5 shrink-0 mt-0.5 ${
                           isSelected ? "text-slate-400" : "text-emerald-600"
                         }`}
                       />
-                      <span title={d.name} className="truncate">{d.name}</span>
+                      <span title={d.name} className="break-words whitespace-normal leading-snug">{d.name}</span>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0 mt-0.5">
                       <span
                         className={`text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1 border ${
                           isSelected
@@ -516,23 +517,23 @@ export default function RemedyFilterFinder({
                   return (
                     <li
                       key={d.id}
-                      className={`px-4 py-3 bg-white border rounded-lg flex items-center justify-between text-base font-bold text-slate-900 shadow-xs transition ${
+                      className={`px-4 py-3 bg-white border rounded-lg flex items-start justify-between gap-2 text-base font-bold text-slate-900 shadow-xs transition ${
                         filterMode === "entry" && isEntry
                           ? "border-amber-400 ring-1 ring-amber-200 bg-amber-50/30"
                           : "border-slate-200 hover:border-slate-300"
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 truncate mr-2">
+                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
                         <Stethoscope
-                          className={`w-5 h-5 shrink-0 ${
+                          className={`w-5 h-5 shrink-0 mt-0.5 ${
                             filterMode === "entry" && isEntry
                               ? "text-amber-600"
                               : "text-emerald-600"
                           }`}
                         />
-                        <span title={d.name} className="truncate">{d.name}</span>
+                        <span title={d.name} className="break-words whitespace-normal leading-snug">{d.name}</span>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-2 shrink-0 mt-0.5">
                         {filterMode === "entry" && (
                           <button
                             type="button"
@@ -635,15 +636,15 @@ export default function RemedyFilterFinder({
                   <li
                     key={result.medicine.id}
                     onClick={() => onSelectMedicine?.(result.medicine.id)}
-                    className="px-4 py-3 bg-blue-50/70 hover:bg-blue-100/90 border-l-4 border-blue-600 flex items-center justify-between cursor-pointer transition shadow-xs group gap-2"
+                    className="px-4 py-3 bg-blue-50/70 hover:bg-blue-100/90 border-l-4 border-blue-600 flex items-start justify-between cursor-pointer transition shadow-xs group gap-2"
                     title={`Matches: ${result.matchedDiseaseNames.join(", ")}`}
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 truncate flex-wrap">
-                        <Pill className="w-4 h-4 text-blue-600 shrink-0" />
+                      <div className="flex items-start gap-2 flex-wrap">
+                        <Pill className="w-4 h-4 text-blue-600 shrink-0 mt-1" />
                         <span
                           title={result.medicine.name}
-                          className="font-bold text-base text-blue-950 group-hover:text-blue-900 truncate"
+                          className="font-bold text-base text-blue-950 group-hover:text-blue-900 break-words whitespace-normal leading-snug"
                         >
                           {result.medicine.name}
                         </span>
@@ -652,7 +653,7 @@ export default function RemedyFilterFinder({
                       {filterMode !== "and" && (
                         <div
                           title={`Solves: ${result.matchedDiseaseNames.join(", ")}`}
-                          className="mt-1 pl-6 text-xs font-semibold text-slate-600 truncate"
+                          className="mt-1 pl-6 text-xs font-semibold text-slate-600 break-words whitespace-normal leading-snug"
                         >
                           Solves:{" "}
                           <span className="text-slate-800">
@@ -662,7 +663,7 @@ export default function RemedyFilterFinder({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
                       {filterMode === "or" && (
                         <span className="text-xs font-black px-2 py-0.5 rounded-full bg-blue-600 text-white shadow-xs">
                           {result.matchedCount} / {result.totalSelected}
@@ -877,18 +878,18 @@ export default function RemedyFilterFinder({
                     <li
                       key={`k-${result.medicine.id}`}
                       onClick={() => onSelectMedicine?.(result.medicine.id)}
-                      className={`px-3.5 py-3 border-l-4 flex items-center justify-between cursor-pointer transition shadow-xs group gap-2 ${borderAccent}`}
+                      className={`px-3.5 py-3 border-l-4 flex items-start justify-between cursor-pointer transition shadow-xs group gap-2 ${borderAccent}`}
                       title={`${result.medicine.name} (${result.medicine.kingdom || "Unknown"}) • Matches: ${result.matchedDiseaseNames.join(", ")}`}
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 truncate flex-wrap">
+                        <div className="flex items-start gap-1.5 flex-wrap">
                           <KingdomIcon
                             kingdom={result.medicine.kingdom}
-                            className="w-4 h-4 shrink-0"
+                            className="w-4 h-4 shrink-0 mt-0.5"
                           />
                           <span
                             title={result.medicine.name}
-                            className="font-bold text-sm text-slate-900 group-hover:text-purple-950 truncate"
+                            className="font-bold text-sm text-slate-900 group-hover:text-purple-950 break-words whitespace-normal leading-snug"
                           >
                             {result.medicine.name}
                           </span>
@@ -900,7 +901,7 @@ export default function RemedyFilterFinder({
                         {filterMode !== "and" && (
                           <div
                             title={`Solves: ${result.matchedDiseaseNames.join(", ")}`}
-                            className="mt-0.5 pl-5 text-[11px] font-semibold text-slate-600 truncate"
+                            className="mt-0.5 pl-5 text-[11px] font-semibold text-slate-600 break-words whitespace-normal leading-snug"
                           >
                             Solves:{" "}
                             <span className="text-slate-800">
@@ -910,7 +911,7 @@ export default function RemedyFilterFinder({
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
                         {filterMode === "or" && (
                           <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-slate-800 text-white shadow-xs">
                             {result.matchedCount}/{result.totalSelected}
@@ -932,6 +933,7 @@ export default function RemedyFilterFinder({
               </ul>
             )}
           </div>
+        </div>
         </div>
       </div>
     </Card>

@@ -47,7 +47,7 @@ export default function SearchLog() {
       if (!passRegex) continue;
 
       const [date, time] = moment(parseInt(item.id))
-        .format("DD-MM-YYYY HH:mm:ss")
+        .format("DD/MM/YYYY HH:mm:ss")
         .split(" ");
 
       list.push({
@@ -124,7 +124,7 @@ export default function SearchLog() {
                   </h2>
                   <p className="text-xs text-slate-400">
                     {moment(parseInt(selectedItem.id)).format(
-                      "DD MMMM YYYY • hh:mm:ss A"
+                      "DD/MM/YYYY HH:mm:ss"
                     )}
                   </p>
                 </div>

@@ -22,8 +22,10 @@ import {
   VisitPrescription,
 } from "../../types";
 import { RemedyFilterMode } from "../shared/RemedyFilterFinder";
+import KingdomBadge from "../shared/KingdomBadge";
 import { matchesSearch } from "../Utils";
 import {
+  formatDisplayDate,
   normalizeSymptomName,
   resolveSymptomInDatabase,
 } from "../../utils/patientHelpers";
@@ -274,7 +276,9 @@ export default function PatientFilterView({
     const nextList = [...currentPrescriptions, newRx];
     try {
       await onUpdatePrescriptions(nextList);
-      toast.success(`Added ${selectedMed.name} to ${visitDate} prescriptions`);
+      toast.success(
+        `Added ${selectedMed.name} to ${formatDisplayDate(visitDate)} prescriptions`
+      );
       setPotency("");
       setRxNotes("");
     } catch {
@@ -310,7 +314,7 @@ export default function PatientFilterView({
           </button>
           <div>
             <h3 className="text-xl font-black text-slate-900">
-              Repertorize & Filter Remedies ({visitDate})
+              Repertorize & Filter Remedies ({formatDisplayDate(visitDate)})
             </h3>
             <p className="text-xs text-slate-500">
               {filterMode === "and"
@@ -583,9 +587,13 @@ export default function PatientFilterView({
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <Pill className="w-4 h-4 text-blue-600 shrink-0" />
-                        <span className="font-extrabold text-base text-blue-950 truncate">
+                        <span
+                          title={match.medicine.name}
+                          className="font-extrabold text-base text-blue-950 truncate"
+                        >
                           {match.medicine.name}
                         </span>
+                        <KingdomBadge kingdom={match.medicine.kingdom} size="xs" />
                         {isPrescribed && (
                           <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-600 text-white shrink-0">
                             Rx
@@ -636,7 +644,7 @@ export default function PatientFilterView({
             </div>
             {currentPrescriptions.length === 0 ? (
               <p className="text-xs text-blue-800/70 italic">
-                No remedies prescribed for {visitDate} yet.
+                No remedies prescribed for {formatDisplayDate(visitDate)} yet.
               </p>
             ) : (
               <ul className="space-y-1.5 max-h-36 overflow-y-auto">
@@ -682,14 +690,17 @@ export default function PatientFilterView({
                 Select a matching remedy
               </p>
               <p className="text-xs text-slate-400 mt-1">
-                Click any remedy on the left to inspect all its linked conditions and add it to {visitDate}'s prescriptions.
+                Click any remedy on the left to inspect all its linked conditions and add it to {formatDisplayDate(visitDate)}&apos;s prescriptions.
               </p>
             </div>
           ) : (
             <div className="flex flex-col gap-4 flex-1">
               <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200">
-                <div className="text-lg font-black text-indigo-950">
-                  {selectedMed.name}
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="text-lg font-black text-indigo-950">
+                    {selectedMed.name}
+                  </div>
+                  <KingdomBadge kingdom={selectedMed.kingdom} size="sm" />
                 </div>
                 <div className="text-xs font-semibold text-indigo-700 mt-0.5">
                   Linked to {selectedMedAllDiseases.length} condition(s) in{" "}
@@ -727,7 +738,7 @@ export default function PatientFilterView({
               {/* Prescribe Form */}
               <div className="border-t border-slate-200 pt-3 flex flex-col gap-2.5">
                 <div className="text-xs font-black uppercase text-slate-700">
-                  Add Prescription for {visitDate}
+                  Add Prescription for {formatDisplayDate(visitDate)}
                 </div>
                 <input
                   type="text"
