@@ -11,10 +11,14 @@ import {
   Check,
   Search as SearchIcon,
   X,
+  Leaf,
+  Gem,
+  PawPrint,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import {
   Disease,
+  Kingdom,
   KnowledgeSource,
   Link,
   Medicine,
@@ -22,7 +26,7 @@ import {
   VisitPrescription,
 } from "../../types";
 import { RemedyFilterMode } from "../shared/RemedyFilterFinder";
-import KingdomBadge from "../shared/KingdomBadge";
+import KingdomBadge, { normalizeKingdom } from "../shared/KingdomBadge";
 import { matchesSearch } from "../Utils";
 import {
   formatDisplayDate,
@@ -80,6 +84,7 @@ export default function PatientFilterView({
   );
   const [entryNames, setEntryNames] = useState<Set<string>>(() => new Set());
   const [remedySearch, setRemedySearch] = useState("");
+  const [selectedKingdom, setSelectedKingdom] = useState<"all" | Kingdom>("all");
   const [selectedMedId, setSelectedMedId] = useState<string | null>(null);
   const [potency, setPotency] = useState("");
   const [rxNotes, setRxNotes] = useState("");
@@ -147,7 +152,7 @@ export default function PatientFilterView({
   );
 
   // Filter remedies using AND / OR / Entry Point
-  const matchingRemedies = useMemo<PatientRemedyMatch[]>(() => {
+  const baseMatchingRemedies = useMemo<PatientRemedyMatch[]>(() => {
     if (includedSymptoms.length === 0) return [];
     const entryItems = includedSymptoms.filter((r) => r.isEntry);
     if (filterMode === "entry" && entryItems.length === 0) return [];
@@ -207,16 +212,38 @@ export default function PatientFilterView({
       results.sort((a, b) => a.medicine.name.localeCompare(b.medicine.name));
     }
 
+    return results;
+  }, [includedSymptoms, filterMode, allMeds, diseaseToMedsMap]);
+
+  const kingdomCounts = useMemo(() => {
+    const counts = {
+      all: baseMatchingRemedies.length,
+      Plant: 0,
+      Mineral: 0,
+      Animal: 0,
+    };
+    for (const r of baseMatchingRemedies) {
+      const k = normalizeKingdom(r.medicine.kingdom);
+      if (k === "Plant") counts.Plant++;
+      else if (k === "Mineral") counts.Mineral++;
+      else if (k === "Animal") counts.Animal++;
+    }
+    return counts;
+  }, [baseMatchingRemedies]);
+
+  const matchingRemedies = useMemo<PatientRemedyMatch[]>(() => {
+    let list =
+      selectedKingdom === "all"
+        ? baseMatchingRemedies
+        : baseMatchingRemedies.filter(
+            (r) => normalizeKingdom(r.medicine.kingdom) === selectedKingdom
+          );
     const q = remedySearch.trim();
-    if (!q) return results;
-    return results.filter((r) => matchesSearch(q, r.medicine.name));
-  }, [
-    includedSymptoms,
-    filterMode,
-    allMeds,
-    diseaseToMedsMap,
-    remedySearch,
-  ]);
+    if (q) {
+      list = list.filter((r) => matchesSearch(q, r.medicine.name));
+    }
+    return list;
+  }, [baseMatchingRemedies, selectedKingdom, remedySearch]);
 
   const selectedMed = useMemo(
     () => allMeds.find((m) => m.id === selectedMedId) || null,
@@ -468,7 +495,7 @@ export default function PatientFilterView({
                       className="w-4 h-4 accent-indigo-600 rounded shrink-0"
                     />
                     <div className="min-w-0">
-                      <div className="font-bold text-sm text-slate-900 truncate">
+                      <div className="font-bold text-sm text-slate-900 break-words whitespace-normal leading-snug">
                         {item.symptom.name}
                       </div>
                       <div className="text-[11px] font-semibold">
@@ -509,13 +536,105 @@ export default function PatientFilterView({
           )}
         </div>
 
-        {/* Column 2: Matching Remedies (4 cols) */}
+        {/* Column 2: Matching Remedies + By Kingdom Filter (4 cols) */}
         <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 flex flex-col gap-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h4 className="text-sm font-black uppercase text-slate-700 flex items-center gap-1.5">
               <Pill className="w-4 h-4 text-blue-600" />
-              <span>Matching Remedies ({matchingRemedies.length})</span>
+              <span>
+                Matching Remedies ({matchingRemedies.length}
+                {selectedKingdom !== "all" ? ` ${selectedKingdom}` : ""})
+              </span>
             </h4>
+            {selectedKingdom !== "all" && (
+              <button
+                type="button"
+                onClick={() => setSelectedKingdom("all")}
+                className="text-xs font-bold text-purple-600 hover:text-purple-800 hover:underline shrink-0"
+              >
+                All Kingdoms
+              </button>
+            )}
+          </div>
+
+          {/* By Kingdom Filter */}
+          <div
+            className="grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 shadow-inner"
+            role="group"
+            aria-label="Filter matching remedies by kingdom"
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedKingdom("all")}
+              className={`py-1.5 px-1 rounded-lg text-[11px] font-black transition flex flex-col items-center justify-center gap-0.5 ${
+                selectedKingdom === "all"
+                  ? "bg-slate-900 text-white shadow-xs"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
+              }`}
+              title="All matching remedies"
+            >
+              <span>All</span>
+              <span className="text-[10px] font-extrabold opacity-80">
+                {kingdomCounts.all}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedKingdom("Plant")}
+              className={`py-1.5 px-1 rounded-lg text-[11px] font-black transition flex flex-col items-center justify-center gap-0.5 ${
+                selectedKingdom === "Plant"
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "text-emerald-800 hover:bg-emerald-100/70"
+              }`}
+              title="Filter to Plant Kingdom remedies"
+            >
+              <span className="flex items-center gap-1">
+                <Leaf className="w-3 h-3 shrink-0" />
+                <span>Plant</span>
+              </span>
+              <span className="text-[10px] font-extrabold opacity-80">
+                {kingdomCounts.Plant}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedKingdom("Mineral")}
+              className={`py-1.5 px-1 rounded-lg text-[11px] font-black transition flex flex-col items-center justify-center gap-0.5 ${
+                selectedKingdom === "Mineral"
+                  ? "bg-amber-600 text-white shadow-xs"
+                  : "text-amber-900 hover:bg-amber-100/70"
+              }`}
+              title="Filter to Mineral Kingdom remedies"
+            >
+              <span className="flex items-center gap-1">
+                <Gem className="w-3 h-3 shrink-0" />
+                <span>Mineral</span>
+              </span>
+              <span className="text-[10px] font-extrabold opacity-80">
+                {kingdomCounts.Mineral}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedKingdom("Animal")}
+              className={`py-1.5 px-1 rounded-lg text-[11px] font-black transition flex flex-col items-center justify-center gap-0.5 ${
+                selectedKingdom === "Animal"
+                  ? "bg-rose-600 text-white shadow-xs"
+                  : "text-rose-900 hover:bg-rose-100/70"
+              }`}
+              title="Filter to Animal Kingdom remedies"
+            >
+              <span className="flex items-center gap-1">
+                <PawPrint className="w-3 h-3 shrink-0" />
+                <span>Animal</span>
+              </span>
+              <span className="text-[10px] font-extrabold opacity-80">
+                {kingdomCounts.Animal}
+              </span>
+            </button>
           </div>
 
           <div className="relative">
@@ -559,11 +678,24 @@ export default function PatientFilterView({
             <div className="flex-1 flex flex-col items-center justify-center border border-amber-200 rounded-xl p-6 text-center bg-amber-50/40 min-h-[260px]">
               <AlertTriangle className="w-8 h-8 text-amber-500 mb-2" />
               <p className="text-sm font-bold text-amber-900">
-                No Matching Remedies
+                {selectedKingdom !== "all" && baseMatchingRemedies.length > 0
+                  ? `No ${selectedKingdom} Remedies Found`
+                  : "No Matching Remedies"}
               </p>
               <p className="text-xs text-slate-600 mt-1">
-                Try switching filter mode to OR / Entry Point, or toggling between Mapper & Tips DB.
+                {selectedKingdom !== "all" && baseMatchingRemedies.length > 0
+                  ? `None of the ${baseMatchingRemedies.length} matching remedies belong to the ${selectedKingdom} Kingdom.`
+                  : "Try switching filter mode to OR / Entry Point, or toggling between Mapper & Tips DB."}
               </p>
+              {selectedKingdom !== "all" && baseMatchingRemedies.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedKingdom("all")}
+                  className="mt-3 px-3 py-1.5 text-xs font-black bg-white border border-amber-300 text-amber-800 rounded-lg hover:bg-amber-100 shadow-xs transition"
+                >
+                  Show All Kingdoms ({baseMatchingRemedies.length})
+                </button>
+              )}
             </div>
           ) : (
             <ul className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
@@ -584,12 +716,12 @@ export default function PatientFilterView({
                         : "bg-blue-50/60 hover:bg-blue-100/80 border-blue-500"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Pill className="w-4 h-4 text-blue-600 shrink-0" />
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2 min-w-0 flex-wrap flex-1">
+                        <Pill className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                         <span
                           title={match.medicine.name}
-                          className="font-extrabold text-base text-blue-950 truncate"
+                          className="font-extrabold text-sm text-blue-950 break-words whitespace-normal leading-snug"
                         >
                           {match.medicine.name}
                         </span>
@@ -613,11 +745,11 @@ export default function PatientFilterView({
 
                     {filterMode !== "and" && (
                       <div className="mt-1.5 text-[11px] space-y-0.5">
-                        <div className="text-emerald-800 font-semibold truncate">
+                        <div className="text-emerald-800 font-semibold break-words whitespace-normal leading-snug">
                           Solves: {match.matchedNames.join(", ")}
                         </div>
                         {match.missingNames.length > 0 && (
-                          <div className="text-slate-500 truncate">
+                          <div className="text-slate-500 break-words whitespace-normal leading-snug">
                             Misses: {match.missingNames.join(", ")}
                           </div>
                         )}
@@ -723,7 +855,7 @@ export default function PatientFilterView({
                           : "bg-white text-slate-700 border border-slate-200"
                       }`}
                     >
-                      <span className="truncate">{disease.name}</span>
+                      <span className="break-words whitespace-normal leading-snug">{disease.name}</span>
                       {matchesPatient && (
                         <span className="text-[10px] font-black uppercase bg-emerald-600 text-white px-1.5 py-0.5 rounded flex items-center gap-0.5 shrink-0">
                           <Check className="w-2.5 h-2.5" />
