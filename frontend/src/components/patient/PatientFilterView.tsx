@@ -49,6 +49,12 @@ interface PatientFilterViewProps {
   onBackToSymptoms: () => void;
   onUpdatePrescriptions: (prescriptions: VisitPrescription[]) => Promise<void>;
   isSavingPrescription: boolean;
+  initialFilterConfig?: {
+    filterMode?: RemedyFilterMode;
+    entryNames?: string[];
+    selectedKingdom?: "all" | Kingdom;
+    importKey?: number;
+  };
 }
 
 interface PatientRemedyMatch {
@@ -72,6 +78,7 @@ export default function PatientFilterView({
   onBackToSymptoms,
   onUpdatePrescriptions,
   isSavingPrescription,
+  initialFilterConfig,
 }: PatientFilterViewProps): JSX.Element {
   const activeSymptoms = useMemo(
     () => visit?.activeSymptoms || [],
@@ -106,6 +113,20 @@ export default function PatientFilterView({
     setSelectedMedId(null);
     setKingdomSearchQuery("");
   }, [visitDate]);
+
+  // Apply carried-over filter configuration when imported from Remedy Filter
+  useEffect(() => {
+    if (!initialFilterConfig?.importKey) return;
+    if (initialFilterConfig.filterMode) {
+      setFilterMode(initialFilterConfig.filterMode);
+    }
+    if (initialFilterConfig.entryNames) {
+      setEntryNames(new Set(initialFilterConfig.entryNames));
+    }
+    if (initialFilterConfig.selectedKingdom) {
+      setSelectedKingdom(initialFilterConfig.selectedKingdom);
+    }
+  }, [initialFilterConfig]);
 
   // Maps for active knowledge base
   const { diseaseToMedsMap, medToDiseasesMap, diseaseById } = useMemo(() => {
@@ -1050,10 +1071,32 @@ export default function PatientFilterView({
                 <div className="text-xs font-black uppercase text-slate-700">
                   Add Prescription for {formatDisplayDate(visitDate)}
                 </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {["6C", "30C", "200C", "1M", "10M", "Q"].map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setPotency(potency === p ? "" : p)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-extrabold border transition ${
+                        potency === p
+                          ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                          : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50 hover:border-indigo-300"
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
                 <input
                   type="text"
                   value={potency}
                   onChange={(e) => setPotency(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddPrescription();
+                    }
+                  }}
                   placeholder="Potency (e.g. 30C, 200C, 1M, Q)..."
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:border-indigo-500"
                 />
@@ -1061,6 +1104,12 @@ export default function PatientFilterView({
                   type="text"
                   value={rxNotes}
                   onChange={(e) => setRxNotes(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddPrescription();
+                    }
+                  }}
                   placeholder="Dosage / prescription notes..."
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:outline-none focus:border-indigo-500"
                 />

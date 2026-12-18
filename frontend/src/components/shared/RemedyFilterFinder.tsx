@@ -1,4 +1,5 @@
 import { useMemo, useState, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Pill,
   Stethoscope,
@@ -15,10 +16,19 @@ import {
   Gem,
   PawPrint,
   Sparkles,
+  UserPlus,
 } from "lucide-react";
 import Card from "../mapper/Card";
 import { matchesSearch, getSearchMatcher } from "../Utils";
-import { Disease, Kingdom, Link, Medicine } from "../../types";
+import {
+  Disease,
+  Kingdom,
+  KnowledgeSource,
+  Link,
+  Medicine,
+  PendingFilterImport,
+} from "../../types";
+import { normalizeSymptomName } from "../../utils/patientHelpers";
 import KingdomBadge, {
   KingdomIcon,
   normalizeKingdom,
@@ -94,6 +104,28 @@ export default function RemedyFilterFinder({
   });
   const [kingdomSearchQuery, setKingdomSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
+
+  const handleSendToPatient = () => {
+    if (selectedDiseases.length === 0) return;
+    const source: KnowledgeSource = storageKey?.includes("tips")
+      ? "tips"
+      : "mapper";
+    const pendingFilter: PendingFilterImport = {
+      symptoms: selectedDiseases.map((d) => ({
+        id: d.id,
+        name: d.name,
+        source,
+      })),
+      entrySymptomNames: selectedDiseases
+        .filter((d) => entryDiseaseIds.has(d.id))
+        .map((d) => normalizeSymptomName(d.name)),
+      filterMode,
+      selectedKingdom,
+      source,
+    };
+    navigate("/patient", { state: { pendingFilter } });
+  };
 
   // Sync state to localStorage whenever selection changes
   useEffect(() => {
@@ -359,13 +391,25 @@ export default function RemedyFilterFinder({
             </div>
 
             {selectedDiseases.length > 0 && (
-              <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-blue-100 text-blue-800 border border-blue-300 flex items-center gap-1.5 shadow-xs">
-                <Pill className="w-3.5 h-3.5 text-blue-600" />
-                <span>
-                  {filteredResults.length} matching{" "}
-                  {filteredResults.length === 1 ? "remedy" : "remedies"}
+              <>
+                <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-blue-100 text-blue-800 border border-blue-300 flex items-center gap-1.5 shadow-xs">
+                  <Pill className="w-3.5 h-3.5 text-blue-600" />
+                  <span>
+                    {filteredResults.length} matching{" "}
+                    {filteredResults.length === 1 ? "remedy" : "remedies"}
+                  </span>
                 </span>
-              </span>
+
+                <button
+                  type="button"
+                  onClick={handleSendToPatient}
+                  title="Move to Patients page with these selected symptoms ready to attach"
+                  className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-sm transition"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  <span>Add to Patient</span>
+                </button>
+              </>
             )}
           </div>
         </div>

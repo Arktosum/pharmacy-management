@@ -49,3 +49,11 @@ export interface Patient {
     createdAt: string
     visits: PatientVisit[]
 }
+
+export interface PendingFilterImport {
+    symptoms: VisitSymptomRef[]
+    entrySymptomNames: string[]
+    filterMode: 'and' | 'or' | 'entry'
+    selectedKingdom: 'all' | Kingdom
+    source: KnowledgeSource
+}

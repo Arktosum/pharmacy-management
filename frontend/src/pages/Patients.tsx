@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   Calendar,
@@ -30,16 +31,20 @@ import {
   useGetMedicinesQuery as useGetTipsMedicinesQuery,
 } from "../api/tipsApi";
 import {
+  Kingdom,
   KnowledgeSource,
   Patient,
+  PendingFilterImport,
   VisitPrescription,
   VisitSymptomRef,
 } from "../types";
 import {
   formatDisplayDate,
   getLocalDateISO,
+  mergeVisitSymptoms,
   resolvePrescriptionKingdom,
 } from "../utils/patientHelpers";
+import { RemedyFilterMode } from "../components/shared/RemedyFilterFinder";
 import KingdomBadge from "../components/shared/KingdomBadge";
 import PatientDirectory from "../components/patient/PatientDirectory";
 import PatientVisitEditor from "../components/patient/PatientVisitEditor";
@@ -75,6 +80,36 @@ export default function Patients(): JSX.Element {
   const [newVisitDateInput, setNewVisitDateInput] = useState<string>(
     getLocalDateISO()
   );
+
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const [pendingFilter, setPendingFilter] = useState<PendingFilterImport | null>(
+    () => {
+      const state = location.state as {
+        pendingFilter?: PendingFilterImport;
+      } | null;
+      return state?.pendingFilter || null;
+    }
+  );
+  const [initialFilterConfig, setInitialFilterConfig] = useState<{
+    filterMode?: RemedyFilterMode;
+    entryNames?: string[];
+    selectedKingdom?: "all" | Kingdom;
+    importKey?: number;
+  }>();
+
+  // Pick up pendingFilter if navigated here while already mounted, and clear router state
+  useEffect(() => {
+    const state = location.state as {
+      pendingFilter?: PendingFilterImport;
+    } | null;
+    if (state?.pendingFilter) {
+      setPendingFilter(state.pendingFilter);
+      setSelectedPatientId(null);
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.state, location.pathname, navigate]);
 
   const selectedPatient: Patient | null = useMemo(
     () => patients.find((p) => p.id === selectedPatientId) || null,
@@ -123,19 +158,62 @@ export default function Patients(): JSX.Element {
     knowledgeSource === "mapper" ? mapperDiseases : tipsDiseases;
   const activeLinks = knowledgeSource === "mapper" ? mapperLinks : tipsLinks;
 
-  const handleSelectPatient = (patientId: string, visitDate?: string) => {
+  const handleSelectPatient = async (patientId: string, visitDate?: string) => {
     setSelectedPatientId(patientId);
     const patient = patients.find((p) => p.id === patientId);
-    if (visitDate) {
-      setSelectedVisitDate(visitDate);
-    } else if (patient && patient.visits.length > 0) {
-      const sorted = [...patient.visits].sort((a, b) =>
-        b.date.localeCompare(a.date)
-      );
-      setSelectedVisitDate(sorted[0].date);
-    } else {
-      setSelectedVisitDate(getLocalDateISO());
+
+    let targetDate = visitDate;
+    if (!targetDate) {
+      if (pendingFilter) {
+        targetDate = getLocalDateISO();
+      } else if (patient && patient.visits.length > 0) {
+        const sorted = [...patient.visits].sort((a, b) =>
+          b.date.localeCompare(a.date)
+        );
+        targetDate = sorted[0].date;
+      } else {
+        targetDate = getLocalDateISO();
+      }
     }
+    setSelectedVisitDate(targetDate);
+
+    if (pendingFilter) {
+      const filterToApply = pendingFilter;
+      setPendingFilter(null);
+      const existingVisit = patient?.visits.find((v) => v.date === targetDate);
+      const mergedSymptoms = mergeVisitSymptoms(
+        existingVisit?.activeSymptoms || [],
+        filterToApply.symptoms
+      );
+
+      setKnowledgeSource(filterToApply.source);
+      setInitialFilterConfig({
+        filterMode: filterToApply.filterMode,
+        entryNames: filterToApply.entrySymptomNames,
+        selectedKingdom: filterToApply.selectedKingdom,
+        importKey: Date.now(),
+      });
+      setPatientSubTab("filter");
+
+      try {
+        await upsertVisit({
+          patientId,
+          date: targetDate,
+          activeSymptoms: mergedSymptoms,
+          notes: existingVisit?.notes,
+          prescriptions: existingVisit?.prescriptions,
+        }).unwrap();
+        toast.success(
+          `Attached ${filterToApply.symptoms.length} filtered ${
+            filterToApply.symptoms.length === 1 ? "symptom" : "symptoms"
+          } to ${formatDisplayDate(targetDate)}`
+        );
+      } catch {
+        toast.error("Failed to attach filtered symptoms to visit");
+      }
+      return;
+    }
+
     setPatientSubTab("symptoms");
   };
 
@@ -233,6 +311,9 @@ export default function Patients(): JSX.Element {
           patients={patients}
           isLoading={isLoading}
           onSelectPatient={handleSelectPatient}
+          pendingFilter={pendingFilter}
+          onDiscardPendingFilter={() => setPendingFilter(null)}
+          onImportSavedFilter={(filter) => setPendingFilter(filter)}
         />
       ) : (
         <div className="flex flex-col flex-1 min-h-0">
@@ -484,6 +565,7 @@ export default function Patients(): JSX.Element {
                   onBackToSymptoms={() => setPatientSubTab("symptoms")}
                   onUpdatePrescriptions={handleUpdatePrescriptions}
                   isSavingPrescription={isSavingVisit}
+                  initialFilterConfig={initialFilterConfig}
                 />
               )}
             </section>

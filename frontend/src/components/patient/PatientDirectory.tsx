@@ -12,6 +12,8 @@ import {
   Stethoscope,
   Pill,
   Users,
+  Filter,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import {
@@ -19,20 +21,30 @@ import {
   useDeletePatientMutation,
   useUpdatePatientMutation,
 } from "../../api/patientApi";
-import { Patient } from "../../types";
+import { Patient, PendingFilterImport } from "../../types";
 import { matchesSearch } from "../Utils";
-import { formatDisplayDate, getLocalDateISO } from "../../utils/patientHelpers";
+import {
+  formatDisplayDate,
+  getLocalDateISO,
+  readSavedRemedyFilter,
+} from "../../utils/patientHelpers";
 
 interface PatientDirectoryProps {
   patients: Patient[];
   isLoading: boolean;
   onSelectPatient: (patientId: string, visitDate?: string) => void;
+  pendingFilter?: PendingFilterImport | null;
+  onDiscardPendingFilter?: () => void;
+  onImportSavedFilter?: (filter: PendingFilterImport) => void;
 }
 
 export default function PatientDirectory({
   patients,
   isLoading,
   onSelectPatient,
+  pendingFilter,
+  onDiscardPendingFilter,
+  onImportSavedFilter,
 }: PatientDirectoryProps): JSX.Element {
   const [searchQuery, setSearchQuery] = useState("");
   const [dateFilter, setDateFilter] = useState("");
@@ -50,6 +62,9 @@ export default function PatientDirectory({
     );
     return maxNum + 1;
   }, [patients]);
+
+  const savedMapperFilter = useMemo(() => readSavedRemedyFilter("mapper"), []);
+  const savedTipsFilter = useMemo(() => readSavedRemedyFilter("tips"), []);
 
   // Create / Edit form state
   const [formNumber, setFormNumber] = useState("");
@@ -160,6 +175,59 @@ export default function PatientDirectory({
 
   return (
     <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 flex flex-col gap-5">
+      {/* Pending Remedy Filter Banner */}
+      {pendingFilter && (
+        <div className="bg-indigo-950 text-white rounded-2xl border border-indigo-500/50 p-4 sm:p-5 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 mb-1.5">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Speed Case Ready</span>
+              </span>
+              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 uppercase">
+                {pendingFilter.source === "tips" ? "Tips" : "Mapper"} ·{" "}
+                {pendingFilter.filterMode.toUpperCase()}
+              </span>
+              {pendingFilter.entrySymptomNames.length > 0 && (
+                <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                  {pendingFilter.entrySymptomNames.length} Entry
+                </span>
+              )}
+            </div>
+            <div className="text-sm sm:text-base font-extrabold text-white">
+              {pendingFilter.symptoms.length} filtered{" "}
+              {pendingFilter.symptoms.length === 1 ? "symptom" : "symptoms"}{" "}
+              ready — create a <span className="text-emerald-400">New Patient</span> or click any existing patient below to attach to today&apos;s visit.
+            </div>
+            <div className="text-xs text-indigo-200 mt-1 truncate">
+              {pendingFilter.symptoms.map((s) => s.name).join(" • ")}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>New Patient with Filter</span>
+            </button>
+            {onDiscardPendingFilter && (
+              <button
+                type="button"
+                onClick={onDiscardPendingFilter}
+                className="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs border border-slate-700 transition flex items-center gap-1"
+                title="Discard carried-over filter"
+              >
+                <X className="w-4 h-4" />
+                <span>Discard</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Top Action & Search Bar */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -177,14 +245,46 @@ export default function PatientDirectory({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm transition shrink-0"
-          >
-            <UserPlus className="w-5 h-5" />
-            <span>New Patient</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {!pendingFilter &&
+              onImportSavedFilter &&
+              savedMapperFilter && (
+                <button
+                  type="button"
+                  onClick={() => onImportSavedFilter(savedMapperFilter)}
+                  className="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 transition"
+                  title="Load your last Remedy Filter from Medicine Mapper"
+                >
+                  <Filter className="w-4 h-4 text-emerald-600" />
+                  <span>
+                    Use Mapper Filter ({savedMapperFilter.symptoms.length})
+                  </span>
+                </button>
+              )}
+            {!pendingFilter &&
+              onImportSavedFilter &&
+              savedTipsFilter && (
+                <button
+                  type="button"
+                  onClick={() => onImportSavedFilter(savedTipsFilter)}
+                  className="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 transition"
+                  title="Load your last Remedy Filter from Tips Mapper"
+                >
+                  <Filter className="w-4 h-4 text-amber-600" />
+                  <span>
+                    Use Tips Filter ({savedTipsFilter.symptoms.length})
+                  </span>
+                </button>
+              )}
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm transition shrink-0"
+            >
+              <UserPlus className="w-5 h-5" />
+              <span>New Patient</span>
+            </button>
+          </div>
         </div>
 
         {/* Search & Date Filter Row */}

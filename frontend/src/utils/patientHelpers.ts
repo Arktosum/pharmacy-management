@@ -1,7 +1,9 @@
 import {
   Disease,
+  Kingdom,
   KnowledgeSource,
   Medicine,
+  PendingFilterImport,
   VisitPrescription,
   VisitSymptomRef,
 } from "../types";
@@ -72,4 +74,75 @@ export function resolvePrescriptionKingdom(
     (m) => normalizeSymptomName(m.name) === targetName
   );
   return bySecondaryName?.kingdom;
+}
+
+/** Reads the persisted Remedy Filter state from localStorage for a given knowledge source. */
+export function readSavedRemedyFilter(
+  source: KnowledgeSource
+): PendingFilterImport | null {
+  const storageKey =
+    source === "tips" ? "tips_remedy_filter" : "mapper_remedy_filter";
+  try {
+    const rawDiseases = localStorage.getItem(`${storageKey}_diseases`);
+    if (!rawDiseases) return null;
+    const parsedDiseases = JSON.parse(rawDiseases) as Disease[];
+    if (!Array.isArray(parsedDiseases) || parsedDiseases.length === 0) {
+      return null;
+    }
+
+    const symptoms: VisitSymptomRef[] = parsedDiseases.map((d) => ({
+      id: d.id,
+      name: d.name,
+      source,
+    }));
+
+    let entryIds = new Set<string>();
+    const rawEntry = localStorage.getItem(`${storageKey}_entry_ids`);
+    if (rawEntry) {
+      const parsedEntry = JSON.parse(rawEntry);
+      if (Array.isArray(parsedEntry)) entryIds = new Set(parsedEntry);
+    }
+
+    const entrySymptomNames = parsedDiseases
+      .filter((d) => entryIds.has(d.id))
+      .map((d) => normalizeSymptomName(d.name));
+
+    const savedMode = localStorage.getItem(`${storageKey}_mode`);
+    const filterMode: "and" | "or" | "entry" =
+      savedMode === "or" || savedMode === "entry" ? savedMode : "and";
+
+    const savedKingdom = localStorage.getItem(`${storageKey}_kingdom`);
+    const selectedKingdom: "all" | Kingdom =
+      savedKingdom === "Plant" ||
+      savedKingdom === "Mineral" ||
+      savedKingdom === "Animal"
+        ? savedKingdom
+        : "all";
+
+    return {
+      symptoms,
+      entrySymptomNames,
+      filterMode,
+      selectedKingdom,
+      source,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Merges incoming symptoms into an existing list without duplicating normalized names. */
+export function mergeVisitSymptoms(
+  existing: VisitSymptomRef[],
+  incoming: VisitSymptomRef[]
+): VisitSymptomRef[] {
+  const seen = new Set(existing.map((s) => normalizeSymptomName(s.name)));
+  const merged = [...existing];
+  for (const sym of incoming) {
+    const key = normalizeSymptomName(sym.name);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    merged.push(sym);
+  }
+  return merged;
 }
