@@ -242,13 +242,13 @@ export default function Patients(): JSX.Element {
               <button
                 type="button"
                 onClick={() => setSelectedPatientId(null)}
-                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold flex items-center gap-1.5 border border-slate-700 transition shrink-0"
+                className="px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 text-xs font-extrabold flex items-center gap-1.5 border border-rose-400/40 transition shrink-0"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>All Patients</span>
               </button>
 
-              <div className="px-3 py-1.5 rounded-xl bg-indigo-600/20 border border-indigo-400/40 text-indigo-300 font-black text-base flex items-center gap-1 shrink-0">
+              <div className="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 font-black text-base flex items-center gap-1 shrink-0">
                 <Hash className="w-4 h-4" />
                 <span>{selectedPatient.patientNumber}</span>
               </div>
@@ -258,7 +258,7 @@ export default function Patients(): JSX.Element {
                   <UserCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                   <h1
                     title={selectedPatient.name}
-                    className="text-lg font-extrabold truncate"
+                    className="text-lg font-extrabold text-emerald-400 truncate"
                   >
                     {selectedPatient.name}
                   </h1>
