@@ -190,8 +190,11 @@ router.post("/", (req, res) => {
     notes?: string;
   };
 
-  if (!name || !name.trim()) {
+  if (typeof name !== "string" || !name.trim()) {
     return res.status(400).json({ error: "Patient name is required" });
+  }
+  if (visitDate !== undefined && visitDate !== "" && !isValidDateString(visitDate)) {
+    return res.status(400).json({ error: "Invalid visitDate format (YYYY-MM-DD)" });
   }
 
   const db = readDB();
@@ -284,13 +287,16 @@ router.put("/:id", (req, res) => {
   }
 
   if (name !== undefined) {
-    if (!name.trim()) {
+    if (typeof name !== "string" || !name.trim()) {
       return res.status(400).json({ error: "Patient name cannot be empty" });
     }
     patient.name = name.trim();
   }
 
   if (description !== undefined) {
+    if (typeof description !== "string") {
+      return res.status(400).json({ error: "Invalid description" });
+    }
     patient.description = description.trim();
   }
 
@@ -327,6 +333,12 @@ router.put("/:id/visits/:date", (req, res) => {
 
   if (!Array.isArray(activeSymptoms)) {
     return res.status(400).json({ error: "activeSymptoms array is required" });
+  }
+  if (prescriptions !== undefined && !Array.isArray(prescriptions)) {
+    return res.status(400).json({ error: "prescriptions must be an array" });
+  }
+  if (notes !== undefined && typeof notes !== "string") {
+    return res.status(400).json({ error: "notes must be a string" });
   }
 
   const now = new Date().toISOString();

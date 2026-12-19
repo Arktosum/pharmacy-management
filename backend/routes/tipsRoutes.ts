@@ -133,8 +133,25 @@ router.put('/medicines/:id', (req, res) => {
     const db = readDB()
     const med = db.medicines.find((m) => m.id === id)
     if (!med) return res.status(404).json({ error: 'Medicine not found' })
-    if (name !== undefined) med.name = name.trim() || med.name
-    if (kingdom !== undefined) med.kingdom = kingdom.trim()
+    if (name !== undefined) {
+        if (typeof name !== 'string' || !name.trim()) {
+            return res.status(400).json({ error: 'Medicine name cannot be empty' })
+        }
+        const trimmed = name.trim()
+        const duplicate = db.medicines.find(
+            (m) => m.id !== id && m.name.trim().toLowerCase() === trimmed.toLowerCase()
+        )
+        if (duplicate) {
+            return res.status(409).json({ error: `Medicine "${duplicate.name}" already exists` })
+        }
+        med.name = trimmed
+    }
+    if (kingdom !== undefined) {
+        if (typeof kingdom !== 'string') {
+            return res.status(400).json({ error: 'Invalid kingdom' })
+        }
+        med.kingdom = kingdom.trim()
+    }
     writeDB(db)
     res.json(med)
 })
@@ -156,7 +173,19 @@ router.put('/illnesses/:id', (req, res) => {
     const db = readDB()
     const ill = db.illnesses.find((i) => i.id === id)
     if (!ill) return res.status(404).json({ error: 'Illness not found' })
-    ill.name = name?.trim() || ill.name
+    if (name !== undefined) {
+        if (typeof name !== 'string' || !name.trim()) {
+            return res.status(400).json({ error: 'Illness name cannot be empty' })
+        }
+        const trimmed = name.trim()
+        const duplicate = db.illnesses.find(
+            (i) => i.id !== id && i.name.trim().toLowerCase() === trimmed.toLowerCase()
+        )
+        if (duplicate) {
+            return res.status(409).json({ error: `Illness "${duplicate.name}" already exists` })
+        }
+        ill.name = trimmed
+    }
     writeDB(db)
     res.json(ill)
 })
@@ -203,8 +232,13 @@ router.post('/merge', (req, res) => {
         finalName?: string;
     };
 
-    if (!type || !survivorId || !victimIds || !Array.isArray(victimIds) || victimIds.length === 0) {
-        return res.status(400).json({ error: 'type, survivorId and non-empty victimIds are required' });
+    if ((type !== 'medicine' && type !== 'illness') || !survivorId || !victimIds || !Array.isArray(victimIds) || victimIds.length === 0) {
+        return res.status(400).json({ error: 'Valid type (medicine|illness), survivorId and non-empty victimIds are required' });
+    }
+
+    const victimSet = new Set(victimIds);
+    if (victimSet.has(survivorId)) {
+        return res.status(400).json({ error: 'survivorId cannot be in victimIds' });
     }
 
     const db = readDB();
@@ -218,8 +252,18 @@ router.post('/merge', (req, res) => {
         return res.status(404).json({ error: `${type} survivor not found` });
     }
 
-    if (finalName && finalName.trim()) {
-        survivor.name = finalName.trim();
+    if (finalName !== undefined) {
+        if (typeof finalName !== 'string' || !finalName.trim()) {
+            return res.status(400).json({ error: 'finalName cannot be empty' });
+        }
+        const trimmedFinal = finalName.trim();
+        const collision = isMed
+            ? db.medicines.find((m) => m.id !== survivorId && !victimSet.has(m.id) && m.name.trim().toLowerCase() === trimmedFinal.toLowerCase())
+            : db.illnesses.find((i) => i.id !== survivorId && !victimSet.has(i.id) && i.name.trim().toLowerCase() === trimmedFinal.toLowerCase());
+        if (collision) {
+            return res.status(409).json({ error: `${type} "${collision.name}" already exists` });
+        }
+        survivor.name = trimmedFinal;
     }
 
     if (isMed) {
@@ -231,8 +275,6 @@ router.post('/merge', (req, res) => {
             }
         }
     }
-
-    const victimSet = new Set(victimIds);
 
     // Existing opposite IDs already linked to survivor
     const existingOpposites = new Set<string>();

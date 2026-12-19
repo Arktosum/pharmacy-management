@@ -285,6 +285,14 @@ export default function PatientVisitEditor({
       setEditingDiseaseId(null);
       return;
     }
+    const targetKey = normalizeSymptomName(trimmed);
+    const duplicate = diseases.find(
+      (d) => d.id !== disease.id && normalizeSymptomName(d.name) === targetKey
+    );
+    if (duplicate) {
+      toast.error(`"${duplicate.name}" already exists`);
+      return;
+    }
     setIsUpdatingDisease(true);
     try {
       const updated = await onUpdateDisease(disease.id, trimmed);

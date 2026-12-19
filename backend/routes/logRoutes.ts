@@ -36,9 +36,9 @@ router.get("/dailyCount", (req, res) => {
     let dailyCount = 0;
     const currentDate = moment().format("YYYY-MM-DD");
     for (const logItem of LogData) {
-      if (isBetween(currentDate, currentDate, logItem.id)) {
+      if (isBetween(currentDate, currentDate, logItem.id) && Array.isArray(logItem.data?.medicines)) {
         for (const item of logItem.data.medicines) {
-          dailyCount += item.multiplier;
+          dailyCount += Number(item.multiplier) || 0;
         }
       }
     }
@@ -49,11 +49,14 @@ router.get("/dailyCount", (req, res) => {
 // POST new item
 router.post("/", (req, res) => {
   let item = req.body;
+  if (!item || typeof item.type !== "string" || !item.type.trim() || !item.data || typeof item.data !== "object") {
+    return res.status(400).json({ error: "Valid log type and data are required" });
+  }
   readJSON(filePath, (items) => {
     let newItem = {} as LogItem;
     let id = Date.now().toString(); // Generate unique ID as string
     newItem.id = id;
-    newItem.type = item.type;
+    newItem.type = item.type.trim();
     newItem.data = item.data;
     items.push(newItem);
     writeJSON(filePath, items, () => {
@@ -65,6 +68,9 @@ router.post("/", (req, res) => {
 // PUT update item by ID
 router.put("/", (req, res) => {
   let newItem = req.body;
+  if (!newItem || !newItem.id) {
+    return res.status(400).json({ error: "Log item id is required" });
+  }
   readJSON(filePath, (items) => {
     let itemIndex = items.findIndex((item) => item.id === newItem.id);
     if (itemIndex === -1) {

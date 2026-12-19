@@ -416,7 +416,7 @@ export default function RemedyFilterFinder({
 
         {/* 4-Column Responsive Grid */}
         <div className="horizontal-scroll-container pb-3 pt-1 w-full min-w-0 max-w-full flex-1 flex flex-col">
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[repeat(4,minmax(420px,1fr))] gap-6 flex-1 min-w-0 xl:min-w-[1750px]">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(260px,0.75fr)_minmax(0,1.1fr)_minmax(0,1.1fr)] gap-4 flex-1 min-w-0">
           {/* Column 1: Disease Search & Selection */}
           <div className="flex flex-col min-h-[340px]">
             <div className="flex items-center justify-between mb-2">
@@ -561,7 +561,7 @@ export default function RemedyFilterFinder({
                   return (
                     <li
                       key={d.id}
-                      className={`px-4 py-3 bg-white border rounded-lg flex items-start justify-between gap-2 text-base font-bold text-slate-900 shadow-xs transition ${
+                      className={`px-3 py-2.5 bg-white border rounded-lg flex items-start justify-between gap-2 text-sm font-bold text-slate-900 shadow-xs transition ${
                         filterMode === "entry" && isEntry
                           ? "border-amber-400 ring-1 ring-amber-200 bg-amber-50/30"
                           : "border-slate-200 hover:border-slate-300"

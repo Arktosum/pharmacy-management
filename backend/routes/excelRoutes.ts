@@ -15,6 +15,9 @@ router.get("/", (req, res) => {
 // POST new item
 router.post("/", (req, res) => {
   let db = req.body;
+  if (!db || typeof db !== "object") {
+    return res.status(400).json({ error: "Valid excel data payload is required" });
+  }
   writeJSON(filePath, db, () => {
     res.status(201).json(db);
   });
