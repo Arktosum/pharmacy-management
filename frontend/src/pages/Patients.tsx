@@ -318,7 +318,7 @@ export default function Patients(): JSX.Element {
       ) : (
         <div className="flex flex-col flex-1 min-h-0">
           {/* Selected Patient Top Bar */}
-          <header className="bg-slate-900 text-white border-b border-slate-800 px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
+          <header className="bg-slate-900 text-white border-b border-slate-800 px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-end gap-3 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
