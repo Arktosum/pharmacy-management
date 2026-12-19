@@ -26,6 +26,7 @@ import { matchesSearch } from "../Utils";
 import {
   formatDisplayDate,
   getLocalDateISO,
+  getPatientsWithDrafts,
   readSavedRemedyFilter,
 } from "../../utils/patientHelpers";
 
@@ -65,6 +66,7 @@ export default function PatientDirectory({
 
   const savedMapperFilter = useMemo(() => readSavedRemedyFilter("mapper"), []);
   const savedTipsFilter = useMemo(() => readSavedRemedyFilter("tips"), []);
+  const patientsWithDrafts = useMemo(() => getPatientsWithDrafts(), [patients]);
 
   // Create / Edit form state
   const [formNumber, setFormNumber] = useState("");
@@ -363,10 +365,15 @@ export default function PatientDirectory({
               b.date.localeCompare(a.date)
             );
             const latestVisit = sortedVisits[0];
+            const draftDates = patientsWithDrafts.get(patient.id) || [];
+            const hasDraft = draftDates.length > 0;
+            const targetOpenDate =
+              (hasDraft ? [...draftDates].sort().reverse()[0] : undefined) ||
+              latestVisit?.date;
             return (
               <div
                 key={patient.id}
-                onClick={() => onSelectPatient(patient.id, latestVisit?.date)}
+                onClick={() => onSelectPatient(patient.id, targetOpenDate)}
                 className="bg-white rounded-2xl border border-slate-200 hover:border-indigo-400 hover:shadow-md p-4 sm:p-5 cursor-pointer transition flex flex-col lg:flex-row lg:items-center justify-between gap-4 group"
               >
                 <div className="flex items-start gap-4 min-w-0 flex-1">
@@ -380,6 +387,11 @@ export default function PatientDirectory({
                       <h3 className="text-xl font-extrabold text-slate-900 group-hover:text-indigo-700 transition truncate">
                         {patient.name}
                       </h3>
+                      {hasDraft && (
+                        <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                          Draft
+                        </span>
+                      )}
                       <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
                         {patient.visits.length}{" "}
                         {patient.visits.length === 1 ? "visit" : "visits"}

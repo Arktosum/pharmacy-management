@@ -13,6 +13,7 @@ import {
   Trash2,
   Pill,
   PlusCircle,
+  Edit3,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import {
@@ -25,9 +26,12 @@ import {
   VisitSymptomRef,
 } from "../../types";
 import {
+  clearVisitDraft,
   formatDisplayDate,
   normalizeSymptomName,
+  readVisitDraft,
   resolvePrescriptionKingdom,
+  writeVisitDraft,
 } from "../../utils/patientHelpers";
 import KingdomBadge from "../shared/KingdomBadge";
 import { matchesSearch } from "../Utils";
@@ -44,6 +48,7 @@ interface PatientVisitEditorProps {
   diseases: Disease[];
   links: Link[];
   onCreateDisease: (name: string) => Promise<Disease>;
+  onUpdateDisease: (id: string, name: string) => Promise<Disease>;
   onSaveVisit: (params: {
     date: string;
     activeSymptoms: VisitSymptomRef[];
@@ -62,6 +67,7 @@ interface PatientVisitEditorProps {
 }
 
 export default function PatientVisitEditor({
+  patientId,
   visitDate,
   visit,
   previousActiveSymptoms,
@@ -72,6 +78,7 @@ export default function PatientVisitEditor({
   diseases,
   links,
   onCreateDisease,
+  onUpdateDisease,
   onSaveVisit,
   onSaveAndGoToFilter,
   onUpdatePrescriptions,
@@ -83,19 +90,30 @@ export default function PatientVisitEditor({
   const [searchQuery, setSearchQuery] = useState("");
   const [draftSymptoms, setDraftSymptoms] = useState<VisitSymptomRef[]>([]);
   const [draftNotes, setDraftNotes] = useState("");
+  const [hasLocalDraft, setHasLocalDraft] = useState(false);
   const [isCreatingDisease, setIsCreatingDisease] = useState(false);
+  const [editingDiseaseId, setEditingDiseaseId] = useState<string | null>(null);
+  const [editingDiseaseName, setEditingDiseaseName] = useState("");
+  const [isUpdatingDisease, setIsUpdatingDisease] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync draft when switching visit dates or patient updates
+  // Sync draft when switching visit dates or patient
   useEffect(() => {
-    if (visit) {
+    const savedDraft = readVisitDraft(patientId, visitDate);
+    if (savedDraft) {
+      setDraftSymptoms(savedDraft.activeSymptoms);
+      setDraftNotes(savedDraft.notes || "");
+      setHasLocalDraft(true);
+    } else if (visit) {
       setDraftSymptoms(visit.activeSymptoms || []);
       setDraftNotes(visit.notes || "");
+      setHasLocalDraft(false);
     } else {
       setDraftSymptoms(previousActiveSymptoms);
       setDraftNotes("");
+      setHasLocalDraft(false);
     }
-  }, [visitDate, visit, previousActiveSymptoms]);
+  }, [patientId, visitDate, visit, previousActiveSymptoms]);
 
   // Disease -> count of linked remedies in the active knowledge base
   const diseaseRemedyCounts = useMemo(() => {
@@ -147,6 +165,47 @@ export default function PatientVisitEditor({
     return savedNames !== draftNames || (visit.notes || "") !== draftNotes;
   }, [visit, draftSymptoms, draftNotes]);
 
+  const syncDraftStorage = (
+    nextSymptoms: VisitSymptomRef[],
+    nextNotes: string
+  ) => {
+    const baseSymptoms = visit ? visit.activeSymptoms : previousActiveSymptoms;
+    const baseNotes = visit ? visit.notes || "" : "";
+    const baseNames = baseSymptoms
+      .map((s) => normalizeSymptomName(s.name))
+      .sort()
+      .join("|");
+    const nextNames = nextSymptoms
+      .map((s) => normalizeSymptomName(s.name))
+      .sort()
+      .join("|");
+
+    if (baseNames !== nextNames || baseNotes !== nextNotes) {
+      writeVisitDraft(patientId, visitDate, {
+        activeSymptoms: nextSymptoms,
+        notes: nextNotes,
+        updatedAt: Date.now(),
+      });
+      setHasLocalDraft(true);
+    } else {
+      clearVisitDraft(patientId, visitDate);
+      setHasLocalDraft(false);
+    }
+  };
+
+  const handleDiscardDraft = () => {
+    clearVisitDraft(patientId, visitDate);
+    setHasLocalDraft(false);
+    if (visit) {
+      setDraftSymptoms(visit.activeSymptoms || []);
+      setDraftNotes(visit.notes || "");
+    } else {
+      setDraftSymptoms(previousActiveSymptoms);
+      setDraftNotes("");
+    }
+    toast.info("Draft discarded");
+  };
+
   const searchResults = useMemo(() => {
     const q = searchQuery.trim();
     if (!q) return diseases.slice(0, 50);
@@ -164,23 +223,34 @@ export default function PatientVisitEditor({
   const handleAddDisease = (disease: Disease) => {
     const key = normalizeSymptomName(disease.name);
     if (draftNameSet.has(key)) return;
-    setDraftSymptoms((prev) => [
-      ...prev,
+    const next = [
+      ...draftSymptoms,
       { id: disease.id, name: disease.name, source: knowledgeSource },
-    ]);
+    ];
+    setDraftSymptoms(next);
+    syncDraftStorage(next, draftNotes);
   };
 
   const handleRestoreSymptom = (symptom: VisitSymptomRef) => {
     const key = normalizeSymptomName(symptom.name);
     if (draftNameSet.has(key)) return;
-    setDraftSymptoms((prev) => [...prev, symptom]);
+    const next = [...draftSymptoms, symptom];
+    setDraftSymptoms(next);
+    syncDraftStorage(next, draftNotes);
   };
 
   const handleRemoveSymptom = (name: string) => {
     const target = normalizeSymptomName(name);
-    setDraftSymptoms((prev) =>
-      prev.filter((s) => normalizeSymptomName(s.name) !== target)
+    const next = draftSymptoms.filter(
+      (s) => normalizeSymptomName(s.name) !== target
     );
+    setDraftSymptoms(next);
+    syncDraftStorage(next, draftNotes);
+  };
+
+  const handleClearAllSymptoms = () => {
+    setDraftSymptoms([]);
+    syncDraftStorage([], draftNotes);
   };
 
   const handleCreateAndAddDisease = async () => {
@@ -205,6 +275,37 @@ export default function PatientVisitEditor({
     }
   };
 
+  const handleSaveDiseaseEdit = async (disease: Disease) => {
+    const trimmed = editingDiseaseName.trim();
+    if (!trimmed) {
+      toast.error("Symptom name cannot be empty");
+      return;
+    }
+    if (trimmed === disease.name) {
+      setEditingDiseaseId(null);
+      return;
+    }
+    setIsUpdatingDisease(true);
+    try {
+      const updated = await onUpdateDisease(disease.id, trimmed);
+      const oldKey = normalizeSymptomName(disease.name);
+      const next = draftSymptoms.map((s) =>
+        s.id === disease.id || normalizeSymptomName(s.name) === oldKey
+          ? { ...s, id: updated.id, name: updated.name }
+          : s
+      );
+      setDraftSymptoms(next);
+      syncDraftStorage(next, draftNotes);
+      toast.success(`Renamed "${disease.name}" to "${updated.name}"`);
+      setEditingDiseaseId(null);
+    } catch (err: unknown) {
+      const apiErr = err as { data?: { error?: string } };
+      toast.error(apiErr?.data?.error || "Failed to rename symptom");
+    } finally {
+      setIsUpdatingDisease(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4">
       {/* Visit Summary & Diff Header */}
@@ -220,13 +321,23 @@ export default function PatientVisitEditor({
               </h3>
               {!visit && (
                 <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold border border-amber-300">
-                  New Visit Draft (unsaved)
+                  {hasLocalDraft ? "Draft saved locally" : "New Visit Draft"}
                 </span>
               )}
               {visit && isDirty && (
                 <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold border border-amber-300">
-                  Unsaved changes
+                  Draft (unsaved)
                 </span>
+              )}
+              {hasLocalDraft && (
+                <button
+                  type="button"
+                  onClick={handleDiscardDraft}
+                  className="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 text-xs font-bold border border-slate-200 hover:border-rose-300 transition"
+                  title="Revert unsaved draft changes"
+                >
+                  Discard Draft
+                </button>
               )}
             </div>
             <p className="text-xs text-slate-500 mt-1">
@@ -443,6 +554,54 @@ export default function PatientVisitEditor({
             {searchResults.map((d) => {
               const isAdded = draftNameSet.has(normalizeSymptomName(d.name));
               const count = diseaseRemedyCounts.get(d.id) || 0;
+              const isEditing = editingDiseaseId === d.id;
+
+              if (isEditing) {
+                return (
+                  <li
+                    key={d.id}
+                    onClick={(e) => e.stopPropagation()}
+                    className="px-3 py-2.5 bg-indigo-50/70 flex items-center gap-2"
+                  >
+                    <input
+                      type="text"
+                      autoFocus
+                      value={editingDiseaseName}
+                      onChange={(e) => setEditingDiseaseName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleSaveDiseaseEdit(d);
+                        } else if (e.key === "Escape") {
+                          e.preventDefault();
+                          setEditingDiseaseId(null);
+                        }
+                      }}
+                      disabled={isUpdatingDisease}
+                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border-2 border-indigo-400 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-indigo-600"
+                    />
+                    <button
+                      type="button"
+                      disabled={isUpdatingDisease}
+                      onClick={() => handleSaveDiseaseEdit(d)}
+                      className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition shrink-0 disabled:opacity-50"
+                      title="Save symptom name"
+                    >
+                      <Check className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isUpdatingDisease}
+                      onClick={() => setEditingDiseaseId(null)}
+                      className="p-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition shrink-0"
+                      title="Cancel editing"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </li>
+                );
+              }
+
               return (
                 <li
                   key={d.id}
@@ -463,6 +622,19 @@ export default function PatientVisitEditor({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingDiseaseId(d.id);
+                        setEditingDiseaseName(d.name);
+                      }}
+                      className="p-1 rounded-md text-slate-400 hover:text-indigo-700 hover:bg-indigo-100 transition opacity-70 group-hover:opacity-100"
+                      title={`Edit "${d.name}"`}
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+
                     <span className="text-xs px-2 py-0.5 rounded-full font-bold flex items-center gap-1 border bg-slate-50 text-slate-600 border-slate-200">
                       <LinkIcon className="w-3 h-3" />
                       <span>{count}</span>
@@ -502,7 +674,7 @@ export default function PatientVisitEditor({
               {draftSymptoms.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setDraftSymptoms([])}
+                  onClick={handleClearAllSymptoms}
                   className="text-xs font-bold text-rose-600 hover:underline"
                 >
                   Clear All
@@ -572,7 +744,11 @@ export default function PatientVisitEditor({
               <textarea
                 rows={2}
                 value={draftNotes}
-                onChange={(e) => setDraftNotes(e.target.value)}
+                onChange={(e) => {
+                  const nextNotes = e.target.value;
+                  setDraftNotes(nextNotes);
+                  syncDraftStorage(draftSymptoms, nextNotes);
+                }}
                 placeholder="Clinical observations, modalities, aggravations/ameliorations..."
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:outline-none focus:border-indigo-500 resize-none"
               />

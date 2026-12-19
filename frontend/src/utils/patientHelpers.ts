@@ -146,3 +146,82 @@ export function mergeVisitSymptoms(
   }
   return merged;
 }
+
+export interface VisitDraft {
+  v?: number;
+  activeSymptoms: VisitSymptomRef[];
+  notes: string;
+  updatedAt: number;
+}
+
+const VISIT_DRAFT_PREFIX = "patient_visit_draft_";
+
+export function getVisitDraftKey(patientId: string, visitDate: string): string {
+  return `${VISIT_DRAFT_PREFIX}${patientId}_${visitDate}`;
+}
+
+export function readVisitDraft(
+  patientId: string,
+  visitDate: string
+): VisitDraft | null {
+  try {
+    const raw = localStorage.getItem(getVisitDraftKey(patientId, visitDate));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as VisitDraft;
+    if (!parsed || parsed.v !== 2 || !Array.isArray(parsed.activeSymptoms)) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function writeVisitDraft(
+  patientId: string,
+  visitDate: string,
+  draft: VisitDraft
+): void {
+  try {
+    localStorage.setItem(
+      getVisitDraftKey(patientId, visitDate),
+      JSON.stringify({ ...draft, v: 2 })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function clearVisitDraft(patientId: string, visitDate: string): void {
+  try {
+    localStorage.removeItem(getVisitDraftKey(patientId, visitDate));
+  } catch {
+    // Ignore
+  }
+}
+
+/** Returns a Map of patientId -> list of visitDates that have saved local drafts. */
+export function getPatientsWithDrafts(): Map<string, string[]> {
+  const result = new Map<string, string[]>();
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith(VISIT_DRAFT_PREFIX)) continue;
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as VisitDraft;
+      if (!parsed || parsed.v !== 2) continue;
+      const rest = key.slice(VISIT_DRAFT_PREFIX.length);
+      const lastUnderscore = rest.lastIndexOf("_");
+      if (lastUnderscore <= 0) continue;
+      const patientId = rest.slice(0, lastUnderscore);
+      const visitDate = rest.slice(lastUnderscore + 1);
+      if (!patientId || !visitDate) continue;
+      if (!result.has(patientId)) result.set(patientId, []);
+      result.get(patientId)!.push(visitDate);
+    }
+  } catch {
+    // Ignore
+  }
+  return result;
+}

@@ -20,12 +20,14 @@ import {
 } from "../api/patientApi";
 import {
   useAddDiseaseMutation as useAddMapperDiseaseMutation,
+  useUpdateDiseaseMutation as useUpdateMapperDiseaseMutation,
   useGetDiseasesQuery as useGetMapperDiseasesQuery,
   useGetLinksQuery as useGetMapperLinksQuery,
   useGetMedicinesQuery as useGetMapperMedicinesQuery,
 } from "../api/api";
 import {
   useAddDiseaseMutation as useAddTipsDiseaseMutation,
+  useUpdateDiseaseMutation as useUpdateTipsDiseaseMutation,
   useGetDiseasesQuery as useGetTipsDiseasesQuery,
   useGetLinksQuery as useGetTipsLinksQuery,
   useGetMedicinesQuery as useGetTipsMedicinesQuery,
@@ -39,9 +41,11 @@ import {
   VisitSymptomRef,
 } from "../types";
 import {
+  clearVisitDraft,
   formatDisplayDate,
   getLocalDateISO,
   mergeVisitSymptoms,
+  readVisitDraft,
   resolvePrescriptionKingdom,
 } from "../utils/patientHelpers";
 import { RemedyFilterMode } from "../components/shared/RemedyFilterFinder";
@@ -60,11 +64,13 @@ export default function Patients(): JSX.Element {
   const { data: mapperDiseases = [] } = useGetMapperDiseasesQuery();
   const { data: mapperLinks = [] } = useGetMapperLinksQuery();
   const [addMapperDisease] = useAddMapperDiseaseMutation();
+  const [updateMapperDisease] = useUpdateMapperDiseaseMutation();
 
   const { data: tipsMeds = [] } = useGetTipsMedicinesQuery();
   const { data: tipsDiseases = [] } = useGetTipsDiseasesQuery();
   const { data: tipsLinks = [] } = useGetTipsLinksQuery();
   const [addTipsDisease] = useAddTipsDiseaseMutation();
+  const [updateTipsDisease] = useUpdateTipsDiseaseMutation();
 
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(
     null
@@ -136,6 +142,22 @@ export default function Patients(): JSX.Element {
       undefined,
     [chronologicalVisits, selectedVisitDate]
   );
+
+  // Overlay any unsaved local draft onto activeVisit when viewing Filter View
+  const effectiveActiveVisit = useMemo(() => {
+    if (!selectedPatient) return activeVisit;
+    const draft = readVisitDraft(selectedPatient.id, selectedVisitDate);
+    if (!draft) return activeVisit;
+    return {
+      date: selectedVisitDate,
+      activeSymptoms: draft.activeSymptoms,
+      addedSymptoms: activeVisit?.addedSymptoms || [],
+      removedSymptoms: activeVisit?.removedSymptoms || [],
+      notes: draft.notes,
+      prescriptions: activeVisit?.prescriptions || [],
+      updatedAt: new Date(draft.updatedAt).toISOString(),
+    };
+  }, [selectedPatient, selectedVisitDate, activeVisit, patientSubTab]);
 
   // Previous visit strictly before selectedVisitDate
   const previousVisit = useMemo(() => {
@@ -230,6 +252,13 @@ export default function Patients(): JSX.Element {
     return await addTipsDisease({ name }).unwrap();
   };
 
+  const handleUpdateDisease = async (id: string, name: string) => {
+    if (knowledgeSource === "mapper") {
+      return await updateMapperDisease({ id, name }).unwrap();
+    }
+    return await updateTipsDisease({ id, name }).unwrap();
+  };
+
   const handleSaveVisit = async ({
     date,
     activeSymptoms,
@@ -247,6 +276,7 @@ export default function Patients(): JSX.Element {
         activeSymptoms,
         notes,
       }).unwrap();
+      clearVisitDraft(selectedPatient.id, date);
       toast.success(`Saved visit for ${formatDisplayDate(date)}`);
     } catch {
       toast.error("Failed to save visit");
@@ -266,6 +296,7 @@ export default function Patients(): JSX.Element {
         activeSymptoms: params.activeSymptoms,
         notes: params.notes,
       }).unwrap();
+      clearVisitDraft(selectedPatient.id, params.date);
       setPatientSubTab("filter");
     } catch {
       toast.error("Failed to save visit");
@@ -276,14 +307,19 @@ export default function Patients(): JSX.Element {
     prescriptions: VisitPrescription[]
   ) => {
     if (!selectedPatient) return;
+    const draft = readVisitDraft(selectedPatient.id, selectedVisitDate);
     await upsertVisit({
       patientId: selectedPatient.id,
       date: selectedVisitDate,
       activeSymptoms:
-        activeVisit?.activeSymptoms ?? previousVisit?.activeSymptoms ?? [],
-      notes: activeVisit?.notes,
+        draft?.activeSymptoms ??
+        activeVisit?.activeSymptoms ??
+        previousVisit?.activeSymptoms ??
+        [],
+      notes: draft?.notes ?? activeVisit?.notes,
       prescriptions,
     }).unwrap();
+    clearVisitDraft(selectedPatient.id, selectedVisitDate);
   };
 
   const handleDeleteVisit = async (date: string) => {
@@ -294,6 +330,7 @@ export default function Patients(): JSX.Element {
         patientId: selectedPatient.id,
         date,
       }).unwrap();
+      clearVisitDraft(selectedPatient.id, date);
       toast.success(`Deleted visit on ${formatDisplayDate(date)}`);
       const remaining = [...updated.visits].sort((a, b) =>
         b.date.localeCompare(a.date)
@@ -545,6 +582,7 @@ export default function Patients(): JSX.Element {
                   diseases={activeDiseases}
                   links={activeLinks}
                   onCreateDisease={handleCreateDisease}
+                  onUpdateDisease={handleUpdateDisease}
                   onSaveVisit={handleSaveVisit}
                   onSaveAndGoToFilter={handleSaveAndGoToFilter}
                   onUpdatePrescriptions={handleUpdatePrescriptions}
@@ -556,7 +594,7 @@ export default function Patients(): JSX.Element {
               ) : (
                 <PatientFilterView
                   visitDate={selectedVisitDate}
-                  visit={activeVisit}
+                  visit={effectiveActiveVisit}
                   knowledgeSource={knowledgeSource}
                   onChangeKnowledgeSource={setKnowledgeSource}
                   allMeds={activeMeds}
